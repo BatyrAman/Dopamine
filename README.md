@@ -1,5 +1,7 @@
 # Dopamine
 
+Заказ беру үшін сайтқа өтіңіз: https://dopamine-love-center.vercel.app/
+
 Сыйлық бокс жинау сайты (Алматы). React 18 + TypeScript + Tailwind CSS v4 + Vite.
 
 ## Скрипттер
