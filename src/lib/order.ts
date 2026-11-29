@@ -29,7 +29,7 @@ export type OrderErrors = Partial<Record<OrderField, string>>;
 
 /**
  * Normalises Kazakhstan numbers to "77XXXXXXXXX" (11 digits).
- * Accepts "8 775 778 59 45", "+7 (775) 778-59-45", "7757785945", "77757785945".
+ * Accepts "8 775 778 59 45", "+7 (775) 778-59-45", "7776386617", "77776386617".
  * Returns null if it is not a valid +7 7XX number.
  */
 export function normalizeKzPhone(input: string): string | null {
@@ -39,7 +39,7 @@ export function normalizeKzPhone(input: string): string | null {
   return /^77\d{9}$/.test(d) ? d : null;
 }
 
-/** "77757785945" → "+7 775 778 5945" */
+/** "77776386617" → "+7 777 638 6617" */
 export function formatKzPhone(normalized: string): string {
   return `+7 ${normalized.slice(1, 4)} ${normalized.slice(4, 7)} ${normalized.slice(7)}`;
 }

@@ -45,13 +45,13 @@ describe("calculatePricing", () => {
 
 describe("phone", () => {
   it.each([
-    ["87757785945", "77757785945"],
-    ["+7 (775) 778-59-45", "77757785945"],
-    ["7757785945", "77757785945"],
-    ["8 775 778 59 45", "77757785945"],
+    ["87776386617", "77776386617"],
+    ["+7 (777) 638-66-17", "77776386617"],
+    ["77776386617", "77776386617"],
+    ["8 777 638 66 17", "77776386617"],
   ])("normalizes %s", (input, out) => expect(normalizeKzPhone(input)).toBe(out));
   it.each(["", "12345", "+1 202 555 0100", "86757785945"])("rejects %s", (input) => expect(normalizeKzPhone(input)).toBeNull());
-  it("formats", () => expect(formatKzPhone("77757785945")).toBe("+7 775 778 5945"));
+  it("formats", () => expect(formatKzPhone("77776386617")).toBe("+7 777 638 6617"));
 });
 
 describe("validateOrder", () => {
@@ -113,7 +113,7 @@ describe("WhatsApp message", () => {
   });
   it("URL uses the business number and round-trips through encoding", () => {
     const url = buildWhatsAppUrl(msg);
-    expect(url.startsWith("https://wa.me/77757785945?text=")).toBe(true);
+    expect(url.startsWith("https://wa.me/77776386617?text=")).toBe(true);
     expect(url).not.toMatch(/[\s«»₸]/);
     expect(decodeURIComponent(url.split("?text=")[1])).toBe(msg);
   });
