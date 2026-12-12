@@ -8,18 +8,24 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b && tsc -p tools/tsconfig.json",
+    "photo": "tsx tools/photo/cli.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.4",
+    "@types/node": "^26.6.12",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "heic-decode": "^2.1.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.1.4",
+    "tsx": "^4.23.15",
     "typescript": "~5.6.3",
     "vite": "^6.0.5",
     "vitest": "^3.2.7"

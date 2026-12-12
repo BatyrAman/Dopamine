@@ -3,3 +3,5 @@ dist/
 *.tsbuildinfo
 .vercel/
 .env*
+photo-out/
+.photo-cache/

@@ -1,3 +1,5 @@
+import type { Lang } from "./lang";
+
 /**
  * Calendar-date helpers.
  *
@@ -62,9 +64,14 @@ export function todayCalendarDate(now: Date = new Date()): CalendarDate {
 
 const KK_MONTHS = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"];
 
-/** "2026-12-20" → "20 желтоқсан 2026" */
-export function formatKazakhDate(value: CalendarDate): string {
+const RU_MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+
+/** "2026-12-20" → "20 желтоқсан 2026" (kk) / "20 декабря 2026" (ru) */
+export function formatDate(value: CalendarDate, lang: Lang = "kk"): string {
   const p = parseCalendarDate(value);
   if (!p) return value;
-  return `${p.day} ${KK_MONTHS[p.month - 1]} ${p.year}`;
+  return `${p.day} ${(lang === "ru" ? RU_MONTHS : KK_MONTHS)[p.month - 1]} ${p.year}`;
 }
+
+/** Kept for existing callers: Kazakh date. */
+export const formatKazakhDate = (value: CalendarDate) => formatDate(value, "kk");

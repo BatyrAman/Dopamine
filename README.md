@@ -24,6 +24,7 @@ npm run build      # production build → dist/
   - `pricing.ts` — `subtotal = заттар + орау`, `total = subtotal − discount` (жеткізу кірмейді)
   - `order.ts` — валидация, WhatsApp хабарламасы
 - `src/config.ts` — WhatsApp нөмірі
+- `tools/photo/` — тауар фотосын студиялық суретке айналдыратын CLI (`npm run photo`), сайтқа кірмейді: [tools/photo/README.md](tools/photo/README.md)
 
 ## Жеткізу
 
