@@ -145,6 +145,7 @@ const BT = {
     stockCut: (names: string) => `«${names}» біреу сатып алып қойды — боксыңнан алып тастадық.`,
     sending: "Рәсімделуде…",
     orderFailed: "Тапсырыс рәсімделмеді. Интернетті тексеріп, қайта көр немесе WhatsApp-қа жаз.",
+    orderBusy: "Қазір тапсырыс өте көп. Бірнеше минуттан кейін қайта көр немесе WhatsApp-қа жаз.",
     shortNow: (names: string) => `Кешір, «${names}» жаңа ғана таусылды. Боксты түзетіп, қайта жібер.`,
     doneTitle: (n: number) => `№${n} тапсырыс рәсімделді`,
     doneText: "Заттар сен үшін брондалды. Тапсырыс пен төлемді растау үшін WhatsApp-тағы хабарламаны жібер.",
@@ -257,6 +258,7 @@ const BT = {
     stockCut: (names: string) => `Пока ты собирал бокс, «${names}» раскупили — мы убрали это из бокса.`,
     sending: "Оформляем…",
     orderFailed: "Не удалось оформить заказ. Проверь интернет и попробуй ещё раз или напиши нам в WhatsApp.",
+    orderBusy: "Сейчас очень много заказов. Попробуй через несколько минут или напиши нам в WhatsApp.",
     shortNow: (names: string) => `Извини, «${names}» только что закончились. Поправь бокс и отправь снова.`,
     doneTitle: (n: number) => `Заказ №${n} оформлен`,
     doneText: "Подарки забронированы за тобой. Отправь сообщение в WhatsApp — подтвердим заказ и оплату.",
@@ -453,7 +455,8 @@ function useBuilder() {
     const res = data as { ok: boolean; order_no?: number; short?: { id: string }[] } | null;
     if (error || !res) {
       win?.close();
-      setSubmitError(t.orderFailed);
+      // P0429 = the database's order rate limit (place_order)
+      setSubmitError(error?.code === "P0429" ? t.orderBusy : t.orderFailed);
       return;
     }
     if (!res.ok || !res.order_no) {

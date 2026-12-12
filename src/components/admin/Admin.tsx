@@ -20,6 +20,10 @@ type Order = {
   box_id: string | null;
   customer_name: string | null;
   total: number | null;
+  /** items + box by database prices (set by place_order) */
+  server_total: number | null;
+  /** false: the total sent by the customer's browser does not match the database prices */
+  total_ok: boolean | null;
 };
 
 const TONES: Tone[] = ["primary", "violet", "mint", "sun", "sky"];
@@ -606,7 +610,16 @@ function Orders({ nameOf, run }: { nameOf: (id: string) => string; run: Run }) {
               {o.box_id && ` · ${nameOf(o.box_id)}`}
             </p>
           </div>
-          {o.total != null && <p className="font-semibold">{formatTenge(o.total)}</p>}
+          {o.total != null && (
+            <div className="text-right">
+              <p className="font-semibold">{formatTenge(o.total)}</p>
+              {o.total_ok === false && (
+                <p className="max-w-[220px] text-small font-semibold text-primary">
+                  ⚠ Сумма не совпадает с ценами: по базе {formatTenge(o.server_total ?? 0)} (или −10%). Проверьте перед подтверждением.
+                </p>
+              )}
+            </div>
+          )}
           {o.status === "cancelled" ? (
             <span className="text-small font-semibold text-ink-muted">Отменён</span>
           ) : (
