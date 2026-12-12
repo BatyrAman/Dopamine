@@ -39,7 +39,7 @@ export const SIZES: { id: SizeId; boxId: string; title: Text; min: number; max: 
     title: { kk: "Стандарт", ru: "Стандарт" },
     min: 4,
     max: 5,
-    packaging: 1200,
+    packaging: 900,
     packagingNote: { kk: "Орта қорап, толтырғыш, лента, ашықхат", ru: "Средняя коробка, наполнитель, лента, открытка" },
   },
   {
@@ -48,7 +48,7 @@ export const SIZES: { id: SizeId; boxId: string; title: Text; min: number; max: 
     title: { kk: "Үлкен", ru: "Большой" },
     min: 6,
     max: 7,
-    packaging: 1500,
+    packaging: 1200,
     packagingNote: { kk: "Үлкен қорап, толтырғыш, лента, ашықхат", ru: "Большая коробка, наполнитель, лента, открытка" },
   },
 ];

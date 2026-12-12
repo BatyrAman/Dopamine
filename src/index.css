@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* scan src/ also when building from admin/ (vite.admin.config.ts) */
+@source "./";
 
 /*
  * Design tokens — generated from Figma variables (collection "Dopamine Tokens",

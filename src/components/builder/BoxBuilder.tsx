@@ -34,6 +34,7 @@ import { useLang } from "../../i18n";
 import { supabase } from "../../lib/supabase";
 import { useInventory } from "../../lib/useInventory";
 import { canAddMore, clampCart } from "../../lib/stock";
+import { boxPrice } from "../../lib/adminEdit";
 import { floorShare, layerCount, packBox, type Box, type Piece } from "../../lib/pack";
 import { flySource, queueFlight, runFlights } from "./flight";
 
@@ -329,8 +330,13 @@ function useBuilder() {
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [invalidSubmits]);
 
+  // packaging price: the box's price on /admin when set, else the one in data.ts
+  const sizes = useMemo(
+    () => SIZES.map((s) => ({ ...s, packaging: boxPrice(inv.rows.find((r) => r.id === s.boxId)?.price, s.packaging) })),
+    [inv.rows],
+  );
   const today = todayCalendarDate();
-  const size = SIZES.find((s) => s.id === sizeId) ?? null;
+  const size = sizes.find((s) => s.id === sizeId) ?? null;
   const lines = items.filter((i) => cart[i.id]).map((i) => ({ item: i, qty: cart[i.id] }));
 
   // the box as it will be packed: pieces in the order they were added
@@ -404,7 +410,7 @@ function useBuilder() {
 
   const chooseSize = (id: SizeId) => {
     setSizeId(id);
-    const s = SIZES.find((x) => x.id === id)!;
+    const s = sizes.find((x) => x.id === id)!;
     const bx = boxOf(s);
     // trim the cart if the new box is smaller: keep what fits, in the order it was added
     setCart((c) => {
@@ -496,7 +502,7 @@ function useBuilder() {
     method, setMethod, district, setDistrict, street, setStreet, receiver, setReceiver, receiverPhone, setReceiverPhone,
     today, promoEligible, pricing, itemsTotal: pricing.itemsTotal, packaging: pricing.packaging, discount: pricing.discount, total: pricing.total,
     errors, attempted, fieldError, submit, fallbackUrl, valid, canOpen,
-    inv, items, stockOf, canAdd, boxLeft, nameOf, cutIds, clearCut: () => setCutIds([]),
+    inv, sizes, items, stockOf, canAdd, boxLeft, nameOf, cutIds, clearCut: () => setCutIds([]),
     box, layout, fits, itemById,
     sending, submitError, order, newBox,
   };
@@ -889,7 +895,7 @@ function StepSize({ b }: { b: B }) {
   return (
     <Panel title={b.t.sizeTitle} sub={b.t.sizeSub}>
       <div className="grid grid-cols-1 gap-md sm:grid-cols-3">
-        {SIZES.map((s) => (
+        {b.sizes.map((s) => (
           <ChoiceCard key={s.id} selected={b.size?.id === s.id} tone="bg-surface" disabled={b.boxLeft(s) <= 0} onClick={() => b.chooseSize(s.id)}>
             <span className="flex w-full items-center justify-between">
               <span className="font-display text-h3 text-ink">{s.title[b.lang]}</span>

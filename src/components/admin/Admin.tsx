@@ -3,12 +3,13 @@
  * correct counts, edit prices, hide items, cancel orders (returns their items to stock).
  * Access is enforced by the database (RLS + admins table), not by this page.
  */
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
 import { useInventory } from "../../lib/useInventory";
 import type { InventoryRow, Tone } from "../../lib/stock";
-import { FILTERS } from "../builder/data";
+import { FILTERS, SIZES } from "../builder/data";
+import { parsePrice, parseStock } from "../../lib/adminEdit";
 import { formatTenge } from "../../lib/pricing";
 
 type Order = {
@@ -30,9 +31,15 @@ export default function Admin() {
 
   useEffect(() => {
     document.title = "Склад — Дофамин";
+    // keep the owner's page out of search engines (vercel.json also sends X-Robots-Tag)
+    const robots = Object.assign(document.createElement("meta"), { name: "robots", content: "noindex, nofollow" });
+    document.head.append(robots);
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
+    return () => {
+      data.subscription.unsubscribe();
+      robots.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -75,30 +82,67 @@ export default function Admin() {
   );
 }
 
+/**
+ * Sign-in without a password: Supabase e-mails a sign-in link (and, if the e-mail template
+ * includes {{ .Token }}, a 6-digit code). shouldCreateUser: false — an address that is not
+ * already a user gets nothing, so strangers cannot register through this form.
+ */
 function Login() {
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [sentTo, setSentTo] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => {
+  const send = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const addr = email.trim().toLowerCase();
+    const { error } = await supabase.auth.signInWithOtp({
+      email: addr,
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname },
+    });
     setBusy(false);
-    if (error) setError("Неверная почта или пароль.");
+    if (!error) return setSentTo(addr);
+    // same answer for an unknown address, so the form does not reveal who is an admin
+    if (/signups not allowed|not found|otp_disabled/i.test(error.message)) return setSentTo(addr);
+    setError(/rate|too many|security purposes/i.test(error.message) ? "Слишком много писем подряд. Подождите минуту и попробуйте снова." : `Не получилось отправить письмо: ${error.message}`);
   };
+  const verify = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) setError("Код не подошёл или устарел. Запросите новое письмо.");
+  };
+  if (sentTo)
+    return (
+      <form onSubmit={verify} className="flex max-w-[420px] flex-col gap-md rounded-lg bg-surface p-lg">
+        <p>
+          Если <b>{sentTo}</b> — адрес владельца, на него пришло письмо. Откройте ссылку из письма <b>в этом же браузере</b> — и вы внутри.
+        </p>
+        <Label text="Если в письме есть код — введите его">
+          <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))} className={inputCls} />
+        </Label>
+        {error && <p role="alert" className="text-small font-semibold text-primary">{error}</p>}
+        <button type="submit" disabled={busy || code.length < 6} className={btnPrimary}>
+          {busy ? "Проверяем…" : "Войти по коду"}
+        </button>
+        <button type="button" onClick={() => (setSentTo(""), setCode(""), setError(""))} className="text-small font-semibold text-ink-muted underline">
+          Другая почта / отправить ещё раз
+        </button>
+      </form>
+    );
   return (
-    <form onSubmit={submit} className="flex max-w-[380px] flex-col gap-md rounded-lg bg-surface p-lg">
+    <form onSubmit={send} className="flex max-w-[420px] flex-col gap-md rounded-lg bg-surface p-lg">
+      <p className="text-small text-ink-muted">Пароль не нужен: мы пришлём ссылку для входа на почту владельца.</p>
       <Label text="Почта">
-        <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
-      </Label>
-      <Label text="Пароль">
-        <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+        <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
       </Label>
       {error && <p role="alert" className="text-small font-semibold text-primary">{error}</p>}
       <button type="submit" disabled={busy} className={btnPrimary}>
-        {busy ? "Входим…" : "Войти"}
+        {busy ? "Отправляем…" : "Прислать ссылку для входа"}
       </button>
     </form>
   );
@@ -107,10 +151,18 @@ function Login() {
 function Dashboard() {
   const inv = useInventory();
   const [error, setError] = useState("");
-  const run = async (p: PromiseLike<{ error: { message: string } | null }>) => {
+  const [saved, setSaved] = useState("");
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(""), 2500);
+    return () => clearTimeout(t);
+  }, [saved]);
+  const run: Run = async (p, okText = "Сохранено") => {
     setError("");
     const { error } = await p;
-    if (error) setError(`Не сохранилось: ${error.message}`);
+    if (error) setError(`Не сохранилось: ${error.message}. Проверьте интернет и попробуйте ещё раз.`);
+    else setSaved(okText);
+    return !error;
   };
   const gifts = inv.rows.filter((r) => r.kind === "gift");
   const packaging = inv.rows.filter((r) => r.kind === "packaging");
@@ -123,6 +175,9 @@ function Dashboard() {
           {error}
         </p>
       )}
+      <p role="status" aria-live="polite" className={`fixed bottom-md left-1/2 z-10 -translate-x-1/2 rounded-pill bg-ink px-lg py-sm text-small font-semibold text-bg shadow-lg transition ${saved ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        ✓ {saved}
+      </p>
       {inv.status === "loading" && <p className="text-ink-muted">Загружаем…</p>}
       <Section title="Подарки" note="Клиенты видят остаток каждого подарка на сайте сразу после изменения. Размер (длина × ширина × высота, см) — как предмет лежит в коробке: по нему сайт проверяет, что всё помещается.">
         <ItemTable rows={gifts} run={run} />
@@ -140,7 +195,11 @@ function Dashboard() {
   );
 }
 
-type Run = (p: PromiseLike<{ error: { message: string } | null }>) => Promise<void>;
+/** Sends one change to Supabase; shows "saved" or the error. Resolves true when saved. */
+type Run = (p: PromiseLike<{ error: { message: string } | null }>, okText?: string) => Promise<boolean>;
+
+/** Box ids whose price the customer pays as "packaging" (see SIZES in builder/data.ts). */
+const BOX_FALLBACK: Record<string, number> = Object.fromEntries(SIZES.map((s) => [s.boxId, s.packaging]));
 
 function ItemTable({ rows, run }: { rows: InventoryRow[]; run: Run }) {
   if (!rows.length) return <p className="text-ink-muted">Пока пусто.</p>;
@@ -155,60 +214,109 @@ function ItemTable({ rows, run }: { rows: InventoryRow[]; run: Run }) {
 
 function ItemRow({ row, run }: { row: InventoryRow; run: Run }) {
   const [price, setPrice] = useState(String(row.price));
+  const [stock, setStock] = useState(String(row.stock));
+  const [priceErr, setPriceErr] = useState("");
+  const [stockErr, setStockErr] = useState("");
   const [purchase, setPurchase] = useState(false);
   useEffect(() => setPrice(String(row.price)), [row.price]);
-  const savePrice = () => {
-    const n = Math.round(Number(price));
-    if (!Number.isFinite(n) || n < 0) return setPrice(String(row.price));
-    if (n !== row.price) run(supabase.from("inventory_items").update({ price: n }).eq("id", row.id));
+  useEffect(() => setStock(String(row.stock)), [row.stock]);
+  const isBox = row.id in BOX_FALLBACK;
+  const hasPrice = row.kind === "gift" || isBox;
+
+  const savePrice = async () => {
+    const p = parsePrice(price, row.kind);
+    if (!p.ok) return setPriceErr(p.error);
+    setPriceErr("");
+    setPrice(String(p.value));
+    if (p.value === row.price) return;
+    if (!(await run(supabase.from("inventory_items").update({ price: p.value }).eq("id", row.id), `Цена «${row.name_ru}»: ${formatTenge(p.value)}`))) setPrice(String(row.price));
+  };
+  const saveStock = async () => {
+    const p = parseStock(stock);
+    if (!p.ok) return setStockErr(p.error);
+    setStockErr("");
+    setStock(String(p.value));
+    if (p.value === row.stock) return;
+    if (!(await run(supabase.from("inventory_items").update({ stock: p.value }).eq("id", row.id), `Остаток «${row.name_ru}»: ${p.value} шт`))) setStock(String(row.stock));
+  };
+  /** Enter saves, Escape puts back the saved value. */
+  const keys = (revert: () => void) => (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") e.currentTarget.blur();
+    if (e.key === "Escape") {
+      revert();
+      e.currentTarget.blur();
+    }
   };
   const low = row.stock <= 2;
   return (
-    <li className={`flex flex-col gap-sm px-md py-sm ${row.active ? "" : "opacity-55"}`}>
+    <li className={`flex flex-col gap-sm px-md py-md ${row.active ? "" : "opacity-55"}`}>
       <div className="flex flex-wrap items-center gap-x-md gap-y-sm">
         <span className={`size-3 shrink-0 rounded-full ${toneBg[row.tone]}`} aria-hidden />
-        <div className="min-w-[180px] flex-1">
-          <p className="font-semibold">{row.name_ru}</p>
+        <div className="min-w-[160px] flex-1">
+          <p className="font-semibold">
+            {row.name_ru}
+            {!row.active && <span className="ml-xs text-small font-normal text-ink-muted">(скрыт)</span>}
+          </p>
           <p className="text-small text-ink-muted">{row.name_kk}</p>
         </div>
-        {row.kind === "gift" && (
-          <label className="flex items-center gap-xs text-small text-ink-muted">
-            Цена
+        {hasPrice && (
+          <label className="flex flex-col gap-[2px] text-small text-ink-muted">
+            <span>Цена, ₸</span>
             <input
               inputMode="numeric"
               value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => (setPrice(e.target.value.replace(/[^\d\s]/g, "")), setPriceErr(""))}
               onBlur={savePrice}
-              onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+              onKeyDown={keys(() => (setPrice(String(row.price)), setPriceErr("")))}
               aria-label={`Цена: ${row.name_ru}`}
-              className={`${inputCls} w-[90px] py-xs text-right`}
+              aria-invalid={!!priceErr}
+              className={`${inputCls} w-[100px] py-xs text-right font-semibold ${priceErr ? "border-primary" : ""}`}
             />
-            ₸
           </label>
         )}
+        <div className="flex flex-col gap-[2px] text-small text-ink-muted">
+          <span>Остаток, шт</span>
+          <div className="flex items-center gap-xs">
+            <button type="button" aria-label={`Убрать 1: ${row.name_ru}`} disabled={row.stock <= 0} onClick={() => run(supabase.rpc("adjust_stock", { p_item: row.id, p_delta: -1 }), `«${row.name_ru}»: ${row.stock - 1} шт`)} className={stepBtn}>
+              −
+            </button>
+            <input
+              inputMode="numeric"
+              value={stock}
+              onChange={(e) => (setStock(e.target.value.replace(/[^\d-]/g, "")), setStockErr(""))}
+              onBlur={saveStock}
+              onKeyDown={keys(() => (setStock(String(row.stock)), setStockErr("")))}
+              aria-label={`Остаток, шт: ${row.name_ru}`}
+              aria-invalid={!!stockErr}
+              className={`${inputCls} w-[64px] py-xs text-center text-body-lg font-bold ${stockErr ? "border-primary" : ""} ${row.stock === 0 ? "text-ink-muted" : low ? "text-primary" : ""}`}
+            />
+            <button type="button" aria-label={`Добавить 1: ${row.name_ru}`} onClick={() => run(supabase.rpc("adjust_stock", { p_item: row.id, p_delta: 1 }), `«${row.name_ru}»: ${row.stock + 1} шт`)} className={stepBtn}>
+              +
+            </button>
+          </div>
+        </div>
         <SizeFields row={row} run={run} />
-        <div className="flex items-center gap-xs">
-          <button type="button" aria-label={`Убрать 1: ${row.name_ru}`} disabled={row.stock <= 0} onClick={() => run(supabase.rpc("adjust_stock", { p_item: row.id, p_delta: -1 }))} className={stepBtn}>
-            −
+        <div className="flex items-center gap-md">
+          <button type="button" onClick={() => setPurchase((v) => !v)} aria-expanded={purchase} className="text-small font-semibold text-primary underline">
+            Закупка
           </button>
-          <span className={`min-w-[52px] text-center text-body-lg font-bold ${row.stock === 0 ? "text-ink-muted" : low ? "text-primary" : "text-ink"}`} aria-live="polite">
-            {row.stock} шт
-          </span>
-          <button type="button" aria-label={`Добавить 1: ${row.name_ru}`} onClick={() => run(supabase.rpc("adjust_stock", { p_item: row.id, p_delta: 1 }))} className={stepBtn}>
-            +
+          <button
+            type="button"
+            onClick={() => run(supabase.from("inventory_items").update({ active: !row.active }).eq("id", row.id), row.active ? `«${row.name_ru}» скрыт с сайта` : `«${row.name_ru}» снова на сайте`)}
+            className="text-small font-semibold text-ink-muted underline"
+          >
+            {row.active ? "Скрыть" : "Показать"}
           </button>
         </div>
-        <button type="button" onClick={() => setPurchase((v) => !v)} aria-expanded={purchase} className="text-small font-semibold text-primary underline">
-          Закупка
-        </button>
-        <button
-          type="button"
-          onClick={() => run(supabase.from("inventory_items").update({ active: !row.active }).eq("id", row.id))}
-          className="text-small font-semibold text-ink-muted underline"
-        >
-          {row.active ? "Скрыть" : "Показать"}
-        </button>
       </div>
+      {(priceErr || stockErr) && (
+        <p role="alert" className="text-small font-semibold text-primary">
+          {[priceErr, stockErr].filter(Boolean).join(" · ")} — исправьте или нажмите Esc, чтобы вернуть как было.
+        </p>
+      )}
+      {isBox && row.price === 0 && (
+        <p className="text-small text-ink-muted">Цена упаковки 0 — на сайте берётся цена из кода: {formatTenge(BOX_FALLBACK[row.id])}.</p>
+      )}
       {purchase && <PurchaseForm row={row} run={run} done={() => setPurchase(false)} />}
     </li>
   );
@@ -253,8 +361,7 @@ function PurchaseForm({ row, run, done }: { row: InventoryRow; run: Run; done: (
     e.preventDefault();
     const q = Number(qty);
     if (!q || q < 1) return;
-    await run(supabase.rpc("add_purchase", { p_item: row.id, p_qty: q, p_total_cost: cost ? Number(cost) : null, p_note: null }));
-    done();
+    if (await run(supabase.rpc("add_purchase", { p_item: row.id, p_qty: q, p_total_cost: cost ? Number(cost) : null, p_note: null }), `Закупка: +${q} шт «${row.name_ru}»`)) done();
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-sm rounded-md bg-bg p-sm">
@@ -274,25 +381,32 @@ function PurchaseForm({ row, run, done }: { row: InventoryRow; run: Run; done: (
 function NewItem({ run }: { run: Run }) {
   const empty = { name_ru: "", name_kk: "", kind: "gift" as InventoryRow["kind"], price: "", stock: "", tag: "newyear", tone: "primary" as Tone, size: "" };
   const [f, setF] = useState(empty);
+  const [err, setErr] = useState("");
   const set = (k: keyof typeof empty) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const price = f.kind === "gift" ? parsePrice(f.price, "gift") : { ok: true as const, value: 0 };
+    const stock = parseStock(f.stock || "0");
+    const bad = [price, stock].find((x) => !x.ok);
+    if (bad && !bad.ok) return setErr(bad.error);
+    setErr("");
     const id = `${f.kind === "gift" ? "g" : "p"}-${Date.now().toString(36)}`;
-    await run(
+    const ok = await run(
       supabase.from("inventory_items").insert({
         id,
         kind: f.kind,
         name_ru: f.name_ru.trim(),
         name_kk: f.name_kk.trim() || f.name_ru.trim(),
-        price: Number(f.price) || 0,
-        stock: Number(f.stock) || 0,
+        price: price.ok ? price.value : 0,
+        stock: stock.ok ? stock.value : 0,
         tone: f.tone,
         tags: f.kind === "gift" ? [f.tag] : [],
         sort: Math.floor(Date.now() / 1000),
         ...parseSize(f.size),
       }),
+      `Добавлено: «${f.name_ru.trim()}»`,
     );
-    setF(empty);
+    if (ok) setF(empty);
   };
   return (
     <form onSubmit={submit} className="grid gap-md rounded-lg bg-surface p-lg sm:grid-cols-2 lg:grid-cols-4">
@@ -339,7 +453,8 @@ function NewItem({ run }: { run: Run }) {
           ))}
         </select>
       </Label>
-      <div className="flex items-end">
+      <div className="flex flex-col justify-end gap-xs">
+        {err && <p role="alert" className="text-small font-semibold text-primary">{err}</p>}
         <button type="submit" className={btnPrimary}>
           Добавить позицию
         </button>

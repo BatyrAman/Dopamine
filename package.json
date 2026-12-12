@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "admin": "vite --port 5173 --open /admin",
     "build": "tsc -b && vite build",
+    "build:admin": "tsc -b && vite build --config vite.admin.config.ts",
+    "preview:admin": "vite preview --config vite.admin.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b && tsc -p tools/tsconfig.json",
