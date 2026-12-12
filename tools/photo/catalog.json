@@ -1,0 +1,29 @@
+{
+  "$comment": "Which source photo becomes which product image (npm run photo:catalog). ids = inventory_items.id in Supabase. Each slot lists source photos in order of preference; the first that passes QC is used. 'main' = card photo; 'variants' = other designs of the same product (the folders hold several designs with 1-2 near-identical shots each, not multi-angle sets). shadow: standing for upright items, flatlay for flat ones.",
+  "sitePreset": "cream",
+  "presets": ["white", "cream", "pink", "lavender"],
+  "products": [
+    { "id": "toy", "folder": "игрушки", "shadow": "standing", "main": ["IMG_1639.HEIC", "IMG_1640.HEIC"],
+      "variants": [["IMG_1641.HEIC", "IMG_1642.HEIC"], ["IMG_1643.HEIC", "IMG_1644.HEIC"], ["IMG_1645.HEIC", "IMG_1646.HEIC"], ["IMG_1652.HEIC", "IMG_1653.HEIC"], ["IMG_1666.HEIC", "IMG_1667.HEIC"]] },
+    { "id": "xmas-socks", "folder": "новогодний носки", "shadow": "flatlay", "main": ["IMG_1631.HEIC", "IMG_1630.HEIC"],
+      "variants": [["IMG_1632.HEIC", "IMG_1633.HEIC"], ["IMG_1635.HEIC", "IMG_1636.HEIC", "IMG_1634.HEIC"], ["IMG_1638.HEIC", "IMG_1637.HEIC"]] },
+    { "id": "glasses", "folder": "Бокал", "shadow": "standing", "main": ["IMG_1682.HEIC", "IMG_1683.HEIC"],
+      "variants": [["IMG_1684.HEIC", "IMG_1685.HEIC"], ["IMG_1686.HEIC", "IMG_1687.HEIC"]] },
+    { "id": "notebook", "folder": "блокнот", "shadow": "flatlay", "main": ["IMG_1650.HEIC", "IMG_1649.HEIC"],
+      "variants": [["IMG_1676.HEIC", "IMG_1677.HEIC"], ["IMG_1678.HEIC", "IMG_1679.HEIC"]] },
+    { "id": "tasbih", "folder": "тасбих", "shadow": "standing", "main": ["IMG_1672.HEIC", "IMG_1680.HEIC", "IMG_1681.HEIC"],
+      "variants": [["IMG_1675.HEIC"]] },
+    { "id": "candle", "folder": "Свечки", "shadow": "standing", "main": ["IMG_1692.HEIC", "IMG_1691.HEIC"],
+      "variants": [["IMG_1693.HEIC", "IMG_1694.HEIC"]] },
+    { "id": "bottle", "folder": "бутылка", "shadow": "standing", "main": ["IMG_1671.HEIC", "IMG_1668.HEIC"],
+      "variants": [] },
+    { "id": "keychain", "folder": "брелок", "shadow": "standing", "main": ["IMG_1648.HEIC", "IMG_1647.HEIC"], "variants": [] },
+    { "id": "plasticine", "folder": "пластилин", "shadow": "flatlay", "main": ["IMG_1655.HEIC", "IMG_1654.HEIC"], "variants": [] },
+    { "id": "uno", "folder": "уно", "shadow": "flatlay", "main": ["IMG_1689.HEIC", "IMG_1688.HEIC"], "variants": [] },
+    { "id": "puzzle-3d", "folder": "3D пазл", "shadow": "flatlay", "main": ["IMG_1657.HEIC", "IMG_1656.HEIC"],
+      "variants": [["IMG_1659.HEIC", "IMG_1660.HEIC"]] },
+    { "id": "diamond-art", "folder": "Мозаика", "shadow": "flatlay", "main": ["IMG_1665.HEIC", "IMG_1664.HEIC"], "variants": [] },
+    { "id": "postcards", "folder": "Открытка", "shadow": "flatlay", "main": ["IMG_1696.HEIC", "IMG_1695.HEIC", "IMG_1697.HEIC"],
+      "variants": [["IMG_1699.HEIC", "IMG_1698.HEIC", "IMG_1700.HEIC"]] }
+  ]
+}

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { productPhoto } from "./fixtures";
 import { encode } from "./ops";
 import { processImage, type PipelineOptions } from "./pipeline";
-import { falSegmenter, localKeySegmenter, type FetchLike, type SceneGenerator, type Segmenter } from "./providers";
+import { birefnetSegmenter, localKeySegmenter, type Segmenter } from "./providers";
 import { PipelineError, type Plane, type Rgba } from "./types";
 
 const exactMask = (mask: Plane): Segmenter => ({ id: "test-exact", segment: async () => mask });
@@ -78,35 +78,18 @@ describe("processImage", { timeout: 60_000 }, () => {
     expect(r.outputs.every((o) => o.verdict !== "fail")).toBe(true);
   });
 
-  it("lifestyle: pastes the original product back over whatever the generator drew, and reports it", async () => {
+  it("renders the cream, pastel pink and lavender presets drawn in code", async () => {
     photo ??= await encode(fixture.img, "png");
-    let calls = 0;
-    // A misbehaving generator: paints the whole frame (including the product) blue.
-    const generator: SceneGenerator = {
-      id: "test-scene",
-      async generate({ width, height }) {
-        calls++;
-        const data = new Uint8ClampedArray(width * height * 4);
-        for (let i = 0; i < width * height; i++) data.set([40, 60, 200, 255], i * 4);
-        return encode({ width, height, data }, "png");
-      },
-    };
-    const r = await processImage(photo, { ...base(), styles: ["lifestyle"], segmenter: exactMask(fixture.mask), sceneGenerator: generator });
-    expect(calls).toBe(1);
-    const o = r.outputs[0];
-    const img = await decode(o.image);
-    const [cr, cg, cb] = pixel(img, 400, 400); // centre of the product
-    expect(cr).toBeGreaterThan(cb); // still the red product, not the generator's blue
-    expect(cr).toBeGreaterThan(cg);
-    expect(o.checks.find((c) => c.id === "scene.alignment")!.severity).toBe("fail");
-    expect(o.checks.find((c) => c.id === "product.fidelity")!.severity).toBe("pass");
-  });
-
-  it("lifestyle without a scene generator fails that style only", async () => {
-    photo ??= await encode(fixture.img, "png");
-    const r = await processImage(photo, { ...base(), styles: ["white", "lifestyle"], segmenter: exactMask(fixture.mask) });
-    expect(r.outputs.find((o) => o.style === "white")!.verdict).not.toBe("fail");
-    expect(r.outputs.find((o) => o.style === "lifestyle")!.verdict).toBe("fail");
+    const r = await processImage(photo, { ...base(), styles: ["cream", "pink", "lavender"], segmenter: exactMask(fixture.mask) });
+    const [cream, pink, lavender] = await Promise.all(r.outputs.map((o) => decode(o.image)));
+    const [cr, , cb] = pixel(cream, 400, 30);
+    expect(cr).toBeGreaterThan(cb); // warm
+    const [pr, pg] = pixel(pink, 400, 30);
+    expect(pr).toBeGreaterThan(pg); // pink
+    const [lr, lg, lb] = pixel(lavender, 400, 30);
+    expect(lb).toBeGreaterThan(lg); // violet tint
+    expect(lb).toBeGreaterThanOrEqual(lr);
+    expect(r.outputs.every((o) => o.verdict !== "fail")).toBe(true);
   });
 
   it("rejects, with a reason, a photo containing two similar products", async () => {
@@ -137,54 +120,9 @@ describe("processImage", { timeout: 60_000 }, () => {
     expect(calls).toBe(1);
   });
 
-  it("stops with a setup error when the API key is missing", async () => {
+  it("stops the batch with a setup error when the local model is missing (no paid fallback)", async () => {
     photo ??= await encode(fixture.img, "png");
-    const seg = falSegmenter(fetch, () => {
-      throw new PipelineError("missing_key", "Set FAL_KEY");
-    });
-    await expect(processImage(photo, { ...base(), segmenter: seg })).rejects.toThrow(/FAL_KEY/);
+    const seg = birefnetSegmenter({ python: process.execPath, model: "does-not-exist.onnx" });
+    await expect(processImage(photo, { ...base(), segmenter: seg })).rejects.toMatchObject({ code: "missing_model" });
   });
-});
-
-describe("fal segmenter", () => {
-  const jpeg = Buffer.from([0xff, 0xd8, 0xff]);
-  const input = { jpeg, width: 1, height: 1, pixels: { width: 1, height: 1, data: new Uint8ClampedArray(4) } };
-
-  it("sends the photo as a data URI asking for the mask only, and reads a data-URI answer", async () => {
-    let body: Record<string, unknown> = {};
-    let auth = "";
-    const fetchMock: FetchLike = async (url, init) => {
-      expect(url).toBe("https://fal.run/fal-ai/birefnet/v2");
-      auth = (init!.headers as Record<string, string>).Authorization;
-      body = JSON.parse(String(init!.body));
-      return new Response(JSON.stringify({ image: { url: "data:image/png;base64,AAEC" } }), { status: 200 });
-    };
-    const out = await falSegmenter(fetchMock, () => "k").segment(input);
-    expect(auth).toBe("Key k");
-    expect(body.mask_only).toBe(true);
-    expect(String(body.image_url)).toMatch(/^data:image\/jpeg;base64,/);
-    expect([...(out as Buffer)]).toEqual([0, 1, 2]);
-  });
-
-  it("does not retry a rejected request", async () => {
-    let calls = 0;
-    const fetchMock: FetchLike = async () => (calls++, new Response("bad key", { status: 401 }));
-    await expect(falSegmenter(fetchMock, () => "k").segment(input)).rejects.toThrow(/401/);
-    expect(calls).toBe(1);
-  });
-
-  it("treats a locked account or empty balance as a setup error that stops the batch", async () => {
-    let calls = 0;
-    const fetchMock: FetchLike = async () => (calls++, new Response('{"detail":"Exhausted balance"}', { status: 403 }));
-    await expect(falSegmenter(fetchMock, () => "k").segment(input)).rejects.toMatchObject({ code: "provider_auth" });
-    expect(calls).toBe(1);
-  });
-
-  it("retries a temporary outage", async () => {
-    let calls = 0;
-    const fetchMock: FetchLike = async () =>
-      ++calls < 2 ? new Response("busy", { status: 503 }) : new Response(JSON.stringify({ image: { url: "data:image/png;base64,AA==" } }));
-    await falSegmenter(fetchMock, () => "k").segment(input);
-    expect(calls).toBe(2);
-  }, 10_000);
 });

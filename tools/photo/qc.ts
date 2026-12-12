@@ -216,22 +216,3 @@ export function checkBackground(output: Rgba, expected: Rgba, alpha: Plane): Che
   const frac = n ? bad / n : 0;
   return [{ id: "background.clean", severity: grade(frac, 0.001, 0.01), message: `Background artifacts on ${(frac * 100).toFixed(2)}% of pixels.`, value: frac }];
 }
-
-/**
- * Lifestyle scenes: if the generator redrew the product (instead of keeping it in place), the pasted-back
- * original will not line up with the scene's lighting and edges. Measures how much it changed it.
- */
-export function checkSceneAlignment(generated: Rgba, reference: Rgba, alpha: Plane): Check[] {
-  const d = colourDifference(generated, reference, interior(alpha, 4), 7);
-  return [
-    {
-      id: "scene.alignment",
-      severity: d.n < 50 ? "warn" : grade(d.mean, 8, 20),
-      message:
-        d.mean > 8
-          ? `The generator altered the product area (mean ΔE ${d.mean.toFixed(1)}); the original was pasted back, check the edges.`
-          : `The generator kept the product in place (mean ΔE ${d.mean.toFixed(1)}).`,
-      value: d.mean,
-    },
-  ];
-}

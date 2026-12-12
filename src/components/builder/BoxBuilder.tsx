@@ -37,6 +37,7 @@ import { canAddMore, clampCart } from "../../lib/stock";
 import { boxPrice } from "../../lib/adminEdit";
 import { floorShare, layerCount, packBox, type Box, type Piece } from "../../lib/pack";
 import { flySource, queueFlight, runFlights } from "./flight";
+import { PHOTO_BG, ProductImg, useProductPhoto } from "./ProductPhoto";
 
 const BT = {
   kk: {
@@ -516,10 +517,12 @@ type B = ReturnType<typeof useBuilder>;
 /* Small pieces (Figma: QtyControl, BoxSlot, SummaryItem, PriceRow)   */
 /* ------------------------------------------------------------------ */
 
-function Thumb({ tone, size = "size-12", dot = "size-6" }: { tone: Tone; size?: string; dot?: string }) {
+function Thumb({ id, alt, tone, size = "size-12", dot = "size-6" }: { id: string; alt: string; tone: Tone; size?: string; dot?: string }) {
+  const photo = useProductPhoto(id);
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-sm ${toneSoft[tone]} ${size}`}>
-      <span data-fly-src className={`rounded-full ${toneSolid[tone]} ${dot}`} />
+    <span className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-sm ${photo.img ? "" : toneSoft[tone]} ${size}`} style={photo.img ? { backgroundColor: PHOTO_BG } : undefined}>
+      <span data-fly-src className={`rounded-full ${toneSolid[tone]} ${dot} ${photo.img ? "opacity-0" : ""}`} />
+      {photo.img && <ProductImg id={id} alt={alt} sizes="48px" onError={photo.onError} className="absolute inset-0 size-full object-contain" />}
     </span>
   );
 }
@@ -734,7 +737,7 @@ function Summary({ b, onClose }: { b: B; onClose?: () => void }) {
         <ul className="flex flex-col gap-sm">
           {b.lines.map(({ item, qty }) => (
             <li key={item.id} data-fly-from className="flex items-center gap-sm">
-              <Thumb tone={item.tone} />
+              <Thumb id={item.id} alt={item.name[b.lang]} tone={item.tone} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-body text-small font-semibold text-ink">{item.name[b.lang]}</span>
                 <span className="font-body text-small font-bold text-ink">{formatTenge(item.price * qty)}</span>
@@ -921,6 +924,7 @@ function ProductCard({ item, b }: { item: Item; b: B }) {
   const full = b.count >= b.max;
   const soldOut = item.stock <= 0;
   const noRoom = !full && !soldOut && b.fits[item.id] === false;
+  const photo = useProductPhoto(item.id);
   return (
     <article
       data-fly-from
@@ -928,8 +932,14 @@ function ProductCard({ item, b }: { item: Item; b: B }) {
         qty ? "outline-2 -outline-offset-2 outline-primary" : "outline-1 -outline-offset-1 outline-border"
       } ${soldOut && !qty ? "opacity-60" : ""}`}
     >
-      <div className={`relative flex h-[120px] items-center justify-center rounded-sm sm:h-[132px] ${toneSoft[item.tone]}`}>
-        <span data-fly-src className={`size-14 rounded-full sm:size-16 ${toneSolid[item.tone]}`} />
+      <div
+        className={`relative flex h-[120px] items-center justify-center overflow-hidden rounded-sm sm:h-[132px] ${photo.img ? "" : toneSoft[item.tone]}`}
+        style={photo.img ? { backgroundColor: PHOTO_BG } : undefined}
+      >
+        <span data-fly-src className={`size-14 rounded-full sm:size-16 ${toneSolid[item.tone]} ${photo.img ? "opacity-0" : ""}`} />
+        {photo.img && (
+          <ProductImg id={item.id} alt={item.name[b.lang]} sizes="(min-width: 640px) 200px, 45vw" onError={photo.onError} className="absolute inset-0 size-full object-contain" />
+        )}
         {qty > 0 && (
           <span className="absolute top-xs left-xs flex items-center gap-1 rounded-pill bg-primary px-xs py-1 font-body text-[12px] font-bold text-on-primary">
             <Icon name="check" className="size-3" /> {b.t.inBox}
@@ -1105,7 +1115,7 @@ function StepReview({ b }: { b: B }) {
         <ul className="flex flex-col gap-sm">
           {b.lines.map(({ item, qty }) => (
             <li key={item.id} className="flex items-center gap-sm">
-              <Thumb tone={item.tone} />
+              <Thumb id={item.id} alt={item.name[b.lang]} tone={item.tone} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="font-body text-small font-semibold text-ink">{item.name[b.lang]}</span>
                 <span className="font-body text-small text-ink-muted">

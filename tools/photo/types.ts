@@ -21,7 +21,7 @@ export interface Box {
   h: number;
 }
 
-export type StyleId = "white" | "minimal" | "luxury" | "lifestyle";
+export type StyleId = "white" | "cream" | "pink" | "lavender" | "minimal" | "luxury";
 export type Ratio = "1:1" | "4:5" | "16:9";
 /** flatlay: product lies on the surface (shot from above); standing: product stands on a floor. */
 export type ShadowMode = "flatlay" | "standing" | "none";

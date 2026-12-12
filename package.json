@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b && tsc -p tools/tsconfig.json",
-    "photo": "tsx tools/photo/cli.ts"
+    "photo": "tsx tools/photo/cli.ts",
+    "photo:catalog": "tsx tools/photo/catalog.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -1,11 +1,11 @@
 /**
- * Product photo pipeline:
+ * Product photo pipeline (fully local, no paid services):
  *   validate → segment → keep the product → straighten (optional) → tone → edge clean-up
- *   → per ratio: frame → per style: background + shadow (or generated scene) → composite → QC → encode.
+ *   → per ratio: frame → per style: background + shadow → composite → QC → encode.
  *
  * Identity rule: product pixels come only from the original photo, changed only by global tone
- * correction, rigid rotation/scaling and mild sharpening. Models supply masks and backgrounds;
- * generated scenes get the original product pasted back on top, and QC measures that it matches.
+ * correction, rigid rotation/scaling and mild sharpening. The model supplies only the mask;
+ * backgrounds are drawn in code.
  */
 import { createHash } from "node:crypto";
 import { applyShadow, canvasSize, decontaminate, MIN_MARGIN, over, placePlane, placeProduct, shadowPlane } from "./compose";
@@ -25,7 +25,7 @@ import {
   sharpenRgba,
   withAlpha,
 } from "./ops";
-import type { SceneGenerator, Segmenter } from "./providers";
+import type { Segmenter } from "./providers";
 import {
   checkBackground,
   checkColourAccuracy,
@@ -33,13 +33,15 @@ import {
   checkMask,
   checkProductFidelity,
   checkScale,
-  checkSceneAlignment,
   validateInput,
   verdict,
 } from "./qc";
 import { STYLES } from "./styles";
 import { applyTone, estimateTone, type Tone } from "./tone";
 import { PipelineError, type Box, type Check, type Plane, type Ratio, type Rgba, type Severity, type ShadowMode, type StyleId } from "./types";
+
+/** Errors about the setup (not about one photo): they stop the whole batch. */
+export const SETUP_ERRORS = new Set(["missing_model", "model_crashed"]);
 
 export interface MaskCache {
   get(key: string): Promise<Buffer | null>;
@@ -50,7 +52,6 @@ export interface PipelineOptions {
   styles: StyleId[];
   ratios: Ratio[];
   segmenter: Segmenter;
-  sceneGenerator?: SceneGenerator;
   /** Long side of the exported images. */
   longSide?: number;
   format?: "png" | "webp" | "jpeg";
@@ -62,7 +63,6 @@ export interface PipelineOptions {
   maxTilt?: number;
   /** Box around the wanted product, in source-image pixels. */
   hint?: Box;
-  scene?: string;
   cache?: MaskCache;
   /** Resolution the analysis runs at (long side). */
   workSide?: number;
@@ -177,8 +177,8 @@ async function run(input: Buffer, opts: PipelineOptions, timings: Record<string,
     alpha = subject.alpha;
     if (opts.debug) debug.subject = await planePng(alpha);
   } catch (e) {
-    // A missing key or a locked/empty account is a setup problem, not a problem with this photo: stop the batch.
-    if (e instanceof PipelineError && e.code !== "missing_key" && e.code !== "provider_auth") return failed(base, { id: `segment.${e.code}`, severity: "fail", message: e.message });
+    // A missing model or a crashed model worker is a setup problem, not a problem with this photo: stop the batch.
+    if (e instanceof PipelineError && !SETUP_ERRORS.has(e.code)) return failed(base, { id: `segment.${e.code}`, severity: "fail", message: e.message });
     throw e;
   }
   base.checks.push(...checkMask(maskSoftness(alpha), gapRatio(alpha, alphaBox(alpha) ?? { x: 0, y: 0, w: alpha.width, h: alpha.height }), opts.segmenter.lowTrust));
@@ -232,36 +232,12 @@ async function run(input: Buffer, opts: PipelineOptions, timings: Record<string,
     for (const styleId of opts.styles) {
       const style = STYLES[styleId];
       const checks: Check[] = [...ratioChecks];
-      let out: Rgba;
-      try {
-        if (style.background) {
-          const bg = style.background(canvas.width, canvas.height);
-          const shadow = await shadowPlane(alphaCanvas, place, shadowMode, blurPlane, style);
-          const backdrop = applyShadow(bg, shadow, style.shadow.color);
-          out = over(backdrop, fg);
-          checks.push(...checkProductFidelity(out, over(backdrop, ref), alphaCanvas));
-          checks.push(...checkBackground(out, backdrop, alphaCanvas));
-        } else {
-          if (!opts.sceneGenerator) throw new PipelineError("no_scene_generator", "Lifestyle style needs a scene generator (--scene-provider).");
-          opts.log?.(`scene: ${opts.sceneGenerator.id} ${ratio}`);
-          const generated = await opts.sceneGenerator.generate({
-            png: await encode(ref, "png"),
-            width: canvas.width,
-            height: canvas.height,
-            prompt: opts.scene ?? style.scene ?? "",
-          });
-          const sceneRaw = await decodeImage(generated);
-          const scene = await resizeRgba(sceneRaw, canvas.width, canvas.height);
-          for (let i = 3; i < scene.data.length; i += 4) scene.data[i] = 255;
-          checks.push(...checkSceneAlignment(scene, ref, alphaCanvas));
-          out = over(scene, fg); // the original product always wins over whatever the generator drew
-          checks.push(...checkProductFidelity(out, over(scene, ref), alphaCanvas));
-        }
-      } catch (e) {
-        if (!(e instanceof PipelineError)) throw e;
-        outputs.push({ style: styleId, ratio, width: canvas.width, height: canvas.height, format, image: Buffer.alloc(0), verdict: "fail", checks: [...checks, { id: `style.${e.code}`, severity: "fail", message: e.message }] });
-        continue;
-      }
+      const bg = style.background(canvas.width, canvas.height);
+      const shadow = await shadowPlane(alphaCanvas, place, shadowMode, blurPlane, style);
+      const backdrop = applyShadow(bg, shadow, style.shadow.color);
+      const out: Rgba = over(backdrop, fg);
+      checks.push(...checkProductFidelity(out, over(backdrop, ref), alphaCanvas));
+      checks.push(...checkBackground(out, backdrop, alphaCanvas));
       const all = [...base.checks, ...checks];
       outputs.push({ style: styleId, ratio, width: canvas.width, height: canvas.height, format, image: await encode(out, format), verdict: verdict(all), checks });
     }

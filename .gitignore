@@ -6,3 +6,6 @@ dist-admin/
 .env*
 photo-out/
 .photo-cache/
+
+# local photo tool: Python venv for the BiRefNet worker
+tools/photo/.venv/

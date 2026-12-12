@@ -1,12 +1,12 @@
 /**
  * Batch CLI:  npm run photo -- <files or folders...> [options]
- * See tools/photo/README.md for options, environment variables and costs.
+ * Runs entirely on this computer: no API keys, no paid services. See tools/photo/README.md.
  */
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
-import { processImage, type MaskCache, type PipelineOptions, type PipelineResult } from "./pipeline";
-import { makeSceneGenerator, makeSegmenter } from "./providers";
+import { processImage, SETUP_ERRORS, type MaskCache, type PipelineOptions, type PipelineResult } from "./pipeline";
+import { makeSegmenter } from "./providers";
 import { parseStyles } from "./styles";
 import { PipelineError, type Box, type Ratio, type ShadowMode } from "./types";
 
@@ -17,13 +17,11 @@ const HELP = `Product photo studio — turns product photos into studio shots wi
 
 Usage: npm run photo -- <files or folders...> [options]
 
-  --styles <list>        white,minimal,luxury,lifestyle (or A,B,C,D)       [white]
+  --styles <list>        white,cream,pink,lavender,minimal,luxury           [white]
   --ratios <list>        1:1,4:5,16:9                                       [1:1]
   --size <px>            long side of exports                               [2048]
   --format <f>           webp | png | jpeg                                   [webp]
-  --segmenter <id>       fal | photoroom | local                            [fal]
-  --scene-provider <id>  fal | photoroom (for lifestyle)                    [fal]
-  --scene "<text>"       lifestyle scene description (English)
+  --segmenter <id>       birefnet (local AI model) | local-key (plain backdrops) [birefnet]
   --shadow <mode>        flatlay | standing | none                          [flatlay]
   --fill <0..0.88>       share of the frame the product fills               [0.78]
   --straighten           straighten a slightly tilted product (≤10°)
@@ -94,7 +92,6 @@ function report(file: string, r: PipelineResult, written: Record<string, string>
 }
 
 async function main() {
-  for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
   const { inputs, flags } = parseArgs(process.argv.slice(2));
   if (flags.help || inputs.length === 0) {
     console.log(HELP);
@@ -134,9 +131,7 @@ async function main() {
     longSide: size,
     hint,
     straighten: flags.straighten === true,
-    scene: flags.scene ? str(flags, "scene", "") : undefined,
-    segmenter: makeSegmenter(str(flags, "segmenter", "fal")),
-    sceneGenerator: styles.includes("lifestyle") ? makeSceneGenerator(str(flags, "scene-provider", "fal")) : undefined,
+    segmenter: makeSegmenter(str(flags, "segmenter", "birefnet")),
     cache: fileCache(resolve(".photo-cache", "masks")),
     debug: flags.debug === true,
   };
@@ -169,7 +164,7 @@ async function main() {
         console.log(`${result.verdict.toUpperCase().padEnd(4)} ${name} (${(result.timings.total / 1000).toFixed(1)}s)${uniq.map((c) => `\n       ${c.severity}: ${c.message}`).join("")}`);
       } catch (e) {
         const msg = e instanceof PipelineError ? e.message : (e as Error).stack ?? String(e);
-        if (e instanceof PipelineError && (e.code === "missing_key" || e.code === "provider_auth")) {
+        if (e instanceof PipelineError && SETUP_ERRORS.has(e.code)) {
           stopped = msg;
           next = files.length; // stop the other workers too
           break;
@@ -182,6 +177,7 @@ async function main() {
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, files.length) }, worker));
+  await options.segmenter.close?.();
   if (stopped) console.log(`\nStopped: ${stopped}`);
   console.log(`\nDone: ${summary.pass} passed, ${summary.warn} with warnings, ${summary.fail} rejected (see _rejected/*/report.json).`);
   // exitCode (not exit()) lets sharp's worker threads shut down cleanly on Windows.

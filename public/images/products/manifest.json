@@ -1,0 +1,501 @@
+{
+  "generatedBy": "npm run photo:catalog (local BiRefNet, no paid services)",
+  "segmenter": "birefnet-local",
+  "products": {
+    "bottle": {
+      "id": "bottle",
+      "sourceFolder": "бутылка",
+      "main": {
+        "file": "/images/products/bottle/main.webp",
+        "source": "бутылка/IMG_1671.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/bottle/thumb.webp",
+      "presets": {
+        "white": "/images/products/bottle/main-white.webp",
+        "cream": "/images/products/bottle/main-cream.webp",
+        "pink": "/images/products/bottle/main-pink.webp",
+        "lavender": "/images/products/bottle/main-lavender.webp"
+      },
+      "variants": [],
+      "rejected": [],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "candle": {
+      "id": "candle",
+      "sourceFolder": "Свечки",
+      "main": {
+        "file": "/images/products/candle/main.webp",
+        "source": "Свечки/IMG_1691.HEIC",
+        "verdict": "warn",
+        "warnings": [
+          "Mean hue shift of coloured areas: 5.8°."
+        ]
+      },
+      "thumb": "/images/products/candle/thumb.webp",
+      "presets": {
+        "white": "/images/products/candle/main-white.webp",
+        "cream": "/images/products/candle/main-cream.webp",
+        "pink": "/images/products/candle/main-pink.webp",
+        "lavender": "/images/products/candle/main-lavender.webp"
+      },
+      "variants": [],
+      "rejected": [
+        {
+          "source": "Свечки/IMG_1692.HEIC",
+          "reasons": [
+            "Mean hue shift of coloured areas: 8.8°."
+          ]
+        },
+        {
+          "source": "Свечки/IMG_1693.HEIC",
+          "reasons": [
+            "The product is cut off by the edge of the photo; part of it is missing."
+          ]
+        },
+        {
+          "source": "Свечки/IMG_1694.HEIC",
+          "reasons": [
+            "The product is cut off by the edge of the photo; part of it is missing."
+          ]
+        }
+      ],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "diamond-art": {
+      "id": "diamond-art",
+      "sourceFolder": "Мозаика",
+      "main": {
+        "file": "/images/products/diamond-art/main.webp",
+        "source": "Мозаика/IMG_1664.HEIC",
+        "verdict": "warn",
+        "warnings": [
+          "Mean hue shift of coloured areas: 4.3°."
+        ]
+      },
+      "thumb": "/images/products/diamond-art/thumb.webp",
+      "presets": {
+        "white": "/images/products/diamond-art/main-white.webp",
+        "cream": "/images/products/diamond-art/main-cream.webp",
+        "pink": "/images/products/diamond-art/main-pink.webp",
+        "lavender": "/images/products/diamond-art/main-lavender.webp"
+      },
+      "variants": [],
+      "rejected": [
+        {
+          "source": "Мозаика/IMG_1665.HEIC",
+          "reasons": [
+            "The product is cut off by the edge of the photo; part of it is missing."
+          ]
+        }
+      ],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "glasses": {
+      "id": "glasses",
+      "sourceFolder": "Бокал",
+      "main": {
+        "file": "/images/products/glasses/main.webp",
+        "source": "Бокал/IMG_1682.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/glasses/thumb.webp",
+      "presets": {
+        "white": "/images/products/glasses/main-white.webp",
+        "cream": "/images/products/glasses/main-cream.webp",
+        "pink": "/images/products/glasses/main-pink.webp",
+        "lavender": "/images/products/glasses/main-lavender.webp"
+      },
+      "variants": [
+        {
+          "file": "/images/products/glasses/variant-1.webp",
+          "source": "Бокал/IMG_1684.HEIC",
+          "verdict": "pass",
+          "warnings": []
+        },
+        {
+          "file": "/images/products/glasses/variant-2.webp",
+          "source": "Бокал/IMG_1686.HEIC",
+          "verdict": "warn",
+          "warnings": [
+            "Mean hue shift of coloured areas: 4.4°."
+          ]
+        }
+      ],
+      "rejected": [],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "keychain": {
+      "id": "keychain",
+      "sourceFolder": "брелок",
+      "main": {
+        "file": "/images/products/keychain/main.webp",
+        "source": "брелок/IMG_1648.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/keychain/thumb.webp",
+      "presets": {
+        "white": "/images/products/keychain/main-white.webp",
+        "cream": "/images/products/keychain/main-cream.webp",
+        "pink": "/images/products/keychain/main-pink.webp",
+        "lavender": "/images/products/keychain/main-lavender.webp"
+      },
+      "variants": [],
+      "rejected": [],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "notebook": {
+      "id": "notebook",
+      "sourceFolder": "блокнот",
+      "main": {
+        "file": "/images/products/notebook/main.webp",
+        "source": "блокнот/IMG_1649.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/notebook/thumb.webp",
+      "presets": {
+        "white": "/images/products/notebook/main-white.webp",
+        "cream": "/images/products/notebook/main-cream.webp",
+        "pink": "/images/products/notebook/main-pink.webp",
+        "lavender": "/images/products/notebook/main-lavender.webp"
+      },
+      "variants": [
+        {
+          "file": "/images/products/notebook/variant-1.webp",
+          "source": "блокнот/IMG_1676.HEIC",
+          "verdict": "warn",
+          "warnings": [
+            "The product slightly touches the photo edge."
+          ]
+        },
+        {
+          "file": "/images/products/notebook/variant-2.webp",
+          "source": "блокнот/IMG_1678.HEIC",
+          "verdict": "pass",
+          "warnings": []
+        }
+      ],
+      "rejected": [
+        {
+          "source": "блокнот/IMG_1650.HEIC",
+          "reasons": [
+            "Product region is too small to verify."
+          ]
+        }
+      ],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "plasticine": {
+      "id": "plasticine",
+      "sourceFolder": "пластилин",
+      "main": {
+        "file": "/images/products/plasticine/main.webp",
+        "source": "пластилин/IMG_1655.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/plasticine/thumb.webp",
+      "presets": {
+        "white": "/images/products/plasticine/main-white.webp",
+        "cream": "/images/products/plasticine/main-cream.webp",
+        "pink": "/images/products/plasticine/main-pink.webp",
+        "lavender": "/images/products/plasticine/main-lavender.webp"
+      },
+      "variants": [],
+      "rejected": [],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "postcards": {
+      "id": "postcards",
+      "sourceFolder": "Открытка",
+      "main": {
+        "file": "/images/products/postcards/main.webp",
+        "source": "Открытка/IMG_1696.HEIC",
+        "verdict": "warn",
+        "warnings": [
+          "The cut-out has deep gaps; parts of the product may be missing.",
+          "Mean hue shift of coloured areas: 4.9°."
+        ]
+      },
+      "thumb": "/images/products/postcards/thumb.webp",
+      "presets": {
+        "white": "/images/products/postcards/main-white.webp",
+        "cream": "/images/products/postcards/main-cream.webp",
+        "pink": "/images/products/postcards/main-pink.webp",
+        "lavender": "/images/products/postcards/main-lavender.webp"
+      },
+      "variants": [
+        {
+          "file": "/images/products/postcards/variant-1.webp",
+          "source": "Открытка/IMG_1698.HEIC",
+          "verdict": "warn",
+          "warnings": [
+            "The cut-out has deep gaps; parts of the product may be missing.",
+            "Mean hue shift of coloured areas: 4.3°."
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "source": "Открытка/IMG_1699.HEIC",
+          "reasons": [
+            "Mean hue shift of coloured areas: 8.2°."
+          ]
+        }
+      ],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "puzzle-3d": {
+      "id": "puzzle-3d",
+      "sourceFolder": "3D пазл",
+      "main": {
+        "file": "/images/products/puzzle-3d/main.webp",
+        "source": "3D пазл/IMG_1656.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/puzzle-3d/thumb.webp",
+      "presets": {
+        "white": "/images/products/puzzle-3d/main-white.webp",
+        "cream": "/images/products/puzzle-3d/main-cream.webp",
+        "pink": "/images/products/puzzle-3d/main-pink.webp",
+        "lavender": "/images/products/puzzle-3d/main-lavender.webp"
+      },
+      "variants": [
+        {
+          "file": "/images/products/puzzle-3d/variant-1.webp",
+          "source": "3D пазл/IMG_1659.HEIC",
+          "verdict": "warn",
+          "warnings": [
+            "Mean hue shift of coloured areas: 6.2°."
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "source": "3D пазл/IMG_1657.HEIC",
+          "reasons": [
+            "The product is cut off by the edge of the photo; part of it is missing."
+          ]
+        }
+      ],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "tasbih": {
+      "id": "tasbih",
+      "sourceFolder": "тасбих",
+      "main": {
+        "file": "/images/products/tasbih/main.webp",
+        "source": "тасбих/IMG_1672.HEIC",
+        "verdict": "warn",
+        "warnings": [
+          "Mean chromaticity shift on the product: Δu′v′ 0.0121."
+        ]
+      },
+      "thumb": "/images/products/tasbih/thumb.webp",
+      "presets": {
+        "white": "/images/products/tasbih/main-white.webp",
+        "cream": "/images/products/tasbih/main-cream.webp",
+        "pink": "/images/products/tasbih/main-pink.webp",
+        "lavender": "/images/products/tasbih/main-lavender.webp"
+      },
+      "variants": [
+        {
+          "file": "/images/products/tasbih/variant-1.webp",
+          "source": "тасбих/IMG_1675.HEIC",
+          "verdict": "pass",
+          "warnings": []
+        }
+      ],
+      "rejected": [],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "toy": {
+      "id": "toy",
+      "sourceFolder": "игрушки",
+      "main": {
+        "file": "/images/products/toy/main.webp",
+        "source": "игрушки/IMG_1639.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/toy/thumb.webp",
+      "presets": {
+        "white": "/images/products/toy/main-white.webp",
+        "cream": "/images/products/toy/main-cream.webp",
+        "pink": "/images/products/toy/main-pink.webp",
+        "lavender": "/images/products/toy/main-lavender.webp"
+      },
+      "variants": [
+        {
+          "file": "/images/products/toy/variant-1.webp",
+          "source": "игрушки/IMG_1641.HEIC",
+          "verdict": "pass",
+          "warnings": []
+        },
+        {
+          "file": "/images/products/toy/variant-2.webp",
+          "source": "игрушки/IMG_1643.HEIC",
+          "verdict": "warn",
+          "warnings": [
+            "Mean hue shift of coloured areas: 4.7°."
+          ]
+        },
+        {
+          "file": "/images/products/toy/variant-3.webp",
+          "source": "игрушки/IMG_1645.HEIC",
+          "verdict": "pass",
+          "warnings": []
+        },
+        {
+          "file": "/images/products/toy/variant-4.webp",
+          "source": "игрушки/IMG_1652.HEIC",
+          "verdict": "warn",
+          "warnings": [
+            "Mean hue shift of coloured areas: 5.0°."
+          ]
+        },
+        {
+          "file": "/images/products/toy/variant-5.webp",
+          "source": "игрушки/IMG_1667.HEIC",
+          "verdict": "warn",
+          "warnings": [
+            "Mean hue shift of coloured areas: 4.9°."
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "source": "игрушки/IMG_1666.HEIC",
+          "reasons": [
+            "Product region is too small to verify."
+          ]
+        }
+      ],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "uno": {
+      "id": "uno",
+      "sourceFolder": "уно",
+      "main": {
+        "file": "/images/products/uno/main.webp",
+        "source": "уно/IMG_1689.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/uno/thumb.webp",
+      "presets": {
+        "white": "/images/products/uno/main-white.webp",
+        "cream": "/images/products/uno/main-cream.webp",
+        "pink": "/images/products/uno/main-pink.webp",
+        "lavender": "/images/products/uno/main-lavender.webp"
+      },
+      "variants": [],
+      "rejected": [],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    },
+    "xmas-socks": {
+      "id": "xmas-socks",
+      "sourceFolder": "новогодний носки",
+      "main": {
+        "file": "/images/products/xmas-socks/main.webp",
+        "source": "новогодний носки/IMG_1630.HEIC",
+        "verdict": "pass",
+        "warnings": []
+      },
+      "thumb": "/images/products/xmas-socks/thumb.webp",
+      "presets": {
+        "white": "/images/products/xmas-socks/main-white.webp",
+        "cream": "/images/products/xmas-socks/main-cream.webp",
+        "pink": "/images/products/xmas-socks/main-pink.webp",
+        "lavender": "/images/products/xmas-socks/main-lavender.webp"
+      },
+      "variants": [
+        {
+          "file": "/images/products/xmas-socks/variant-1.webp",
+          "source": "новогодний носки/IMG_1632.HEIC",
+          "verdict": "pass",
+          "warnings": []
+        },
+        {
+          "file": "/images/products/xmas-socks/variant-2.webp",
+          "source": "новогодний носки/IMG_1638.HEIC",
+          "verdict": "pass",
+          "warnings": []
+        }
+      ],
+      "rejected": [
+        {
+          "source": "новогодний носки/IMG_1631.HEIC",
+          "reasons": [
+            "Product region is too small to verify."
+          ]
+        },
+        {
+          "source": "новогодний носки/IMG_1635.HEIC",
+          "reasons": [
+            "Mean hue shift of coloured areas: 10.0°.",
+            "Product region is too small to verify."
+          ]
+        },
+        {
+          "source": "новогодний носки/IMG_1636.HEIC",
+          "reasons": [
+            "Mean hue shift of coloured areas: 9.5°.",
+            "Product region is too small to verify."
+          ]
+        },
+        {
+          "source": "новогодний носки/IMG_1634.HEIC",
+          "reasons": [
+            "Product region is too small to verify."
+          ]
+        }
+      ],
+      "model": {
+        "status": "unavailable",
+        "reason": "Not enough source views for an accurate 3D model: the photos are 1-2 front shots per design. Photogrammetry needs 30+ overlapping views all the way round (see tools/photo/README.md → 3D models)."
+      }
+    }
+  }
+}

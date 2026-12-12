@@ -1,6 +1,6 @@
 /**
- * Photography styles: studio backgrounds drawn procedurally (exact, no AI artifacts possible)
- * and the shadow strength that suits each. "lifestyle" asks a scene generator for the background only.
+ * Photography styles: studio backgrounds drawn procedurally (exact, no AI artifacts possible, no service needed)
+ * and the shadow strength that suits each.
  */
 import { hexToRgb } from "./color";
 import type { Rgba, StyleId } from "./types";
@@ -10,10 +10,8 @@ export interface StyleSpec {
   label: string;
   /** Opacity of the wide, soft ambient shadow and of the tight contact shadow. */
   shadow: { ambient: number; contact: number; color: [number, number, number] };
-  /** Procedural background, or null when a scene generator has to make it. */
-  background: ((w: number, h: number) => Rgba) | null;
-  /** Default scene description for the generator (lifestyle only). */
-  scene?: string;
+  /** Procedural background. */
+  background: (w: number, h: number) => Rgba;
 }
 
 /** Deterministic tiny dither so smooth gradients do not band after 8-bit/WebP encoding. */
@@ -67,12 +65,35 @@ function solid(w: number, h: number, hex: string): Rgba {
   return { width: w, height: h, data };
 }
 
+/** Flat studio colours, so a photo letterboxed in a card of the same colour shows no seam. */
+export const CREAM = "#FAF4EA";
+export const PINK = "#FBE9EF";
+export const LAVENDER = "#F1EDFA";
+
 export const STYLES: Record<StyleId, StyleSpec> = {
   white: {
     id: "white",
     label: "Pure white studio (#FFFFFF, e-commerce)",
     shadow: { ambient: 0.16, contact: 0.28, color: [40, 40, 45] },
     background: (w, h) => solid(w, h, "#FFFFFF"),
+  },
+  cream: {
+    id: "cream",
+    label: "Warm cream studio",
+    shadow: { ambient: 0.18, contact: 0.3, color: [92, 70, 48] },
+    background: (w, h) => solid(w, h, CREAM),
+  },
+  pink: {
+    id: "pink",
+    label: "Pastel pink studio",
+    shadow: { ambient: 0.18, contact: 0.3, color: [110, 50, 70] },
+    background: (w, h) => solid(w, h, PINK),
+  },
+  lavender: {
+    id: "lavender",
+    label: "Soft lavender studio",
+    shadow: { ambient: 0.18, contact: 0.3, color: [70, 55, 110] },
+    background: (w, h) => solid(w, h, LAVENDER),
   },
   minimal: {
     id: "minimal",
@@ -86,22 +107,14 @@ export const STYLES: Record<StyleId, StyleSpec> = {
     shadow: { ambient: 0.45, contact: 0.6, color: [0, 0, 0] },
     background: (w, h) => radial(w, h, [0.42, 0.38], "#3B3A3C", "#151416", { from: [0.15, 0.1], strength: 0.35 }),
   },
-  lifestyle: {
-    id: "lifestyle",
-    label: "Lifestyle scene (generated background, original product pasted back)",
-    shadow: { ambient: 0, contact: 0, color: [0, 0, 0] },
-    background: null,
-    scene:
-      "on a light natural oak table in a cosy bright Scandinavian living room, soft window daylight, shallow depth of field, clean uncluttered background",
-  },
 };
 
 export function parseStyles(list: string): StyleId[] {
-  const aliases: Record<string, StyleId> = { a: "white", b: "minimal", c: "luxury", d: "lifestyle" };
+  const aliases: Record<string, StyleId> = { a: "white", b: "minimal", c: "luxury" };
   return list.split(",").map((s) => {
     const k = s.trim().toLowerCase();
     const id = (aliases[k] ?? k) as StyleId;
-    if (!(id in STYLES)) throw new Error(`Unknown style "${s}". Use: white|minimal|luxury|lifestyle (or A|B|C|D).`);
+    if (!(id in STYLES)) throw new Error(`Unknown style "${s}". Use: ${Object.keys(STYLES).join("|")}.`);
     return id;
   });
 }

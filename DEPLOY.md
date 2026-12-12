@@ -13,7 +13,7 @@
 | Env variables     | не нужны          |
 
 > Номер WhatsApp не секрет и лежит в `src/config.ts`.
-> `FAL_KEY` / `PHOTOROOM_API_KEY` нужны только локальному фото-инструменту `tools/photo` (`npm run photo`), в Vercel их добавлять не нужно.
+> Фото-инструмент `tools/photo` (`npm run photo`, `npm run photo:catalog`) работает локально и бесплатно, ключи API ему не нужны. Готовые фото лежат в `public/images/products/` и уходят на Vercel вместе с сайтом.
 
 ---
 
