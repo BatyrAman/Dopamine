@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyChange, canAddMore, clampCart, type InventoryRow } from "./stock";
+import { retryDelay } from "./useInventory";
 
 const row = (id: string, stock: number, sort = 0): InventoryRow => ({
   id,
@@ -36,5 +37,8 @@ describe("stock", () => {
     ]);
     expect(applyChange(rows, { eventType: "INSERT", new: row("c", 5, 0), old: {} }).map((r) => r.id)).toEqual(["c", "a", "b"]);
     expect(applyChange(rows, { eventType: "DELETE", new: {}, old: { id: "a" } }).map((r) => r.id)).toEqual(["b"]);
+  });
+  it("retries a failed load sooner first, then every 30 s", () => {
+    expect([0, 1, 2, 3, 4, 10].map(retryDelay)).toEqual([2000, 4000, 8000, 16000, 30000, 30000]);
   });
 });
