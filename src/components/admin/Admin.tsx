@@ -28,6 +28,7 @@ const toneBg: Record<Tone, string> = { primary: "bg-primary-soft", violet: "bg-v
 export default function Admin() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [changingPw, setChangingPw] = useState(false);
 
   useEffect(() => {
     document.title = "Склад — Дофамин";
@@ -60,6 +61,11 @@ export default function Admin() {
           {session && (
             <div className="flex items-center gap-sm text-small text-ink-muted">
               {session.user.email}
+              {isAdmin && (
+                <button type="button" onClick={() => setChangingPw((v) => !v)} aria-expanded={changingPw} className="font-semibold text-ink underline">
+                  Сменить пароль
+                </button>
+              )}
               <button type="button" onClick={() => supabase.auth.signOut()} className="font-semibold text-primary underline">
                 Выйти
               </button>
@@ -75,24 +81,44 @@ export default function Admin() {
             У этого аккаунта нет доступа к складу. Код аккаунта для подключения: <code className="select-all font-semibold">{session.user.id}</code>
           </p>
         ) : (
-          <Dashboard />
+          <>
+            {changingPw && <ChangePassword done={() => setChangingPw(false)} />}
+            <Dashboard />
+          </>
         )}
       </div>
     </main>
   );
 }
 
+/** Shortest password the owner may set. */
+const MIN_PASSWORD = 10;
+
 /**
- * Sign-in without a password: Supabase e-mails a sign-in link (and, if the e-mail template
- * includes {{ .Token }}, a 6-digit code). shouldCreateUser: false — an address that is not
- * already a user gets nothing, so strangers cannot register through this form.
+ * Sign-in: e-mail + password (no letter needed), or a sign-in link sent to the e-mail
+ * (Supabase's free mail sends only ~2 letters an hour). shouldCreateUser: false — an address
+ * that is not already a user gets nothing, so strangers cannot register through this form.
  */
 function Login() {
+  const [mode, setMode] = useState<"password" | "link">("password");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const switchTo = (m: "password" | "link") => (setMode(m), setError(""), setSentTo(""), setCode(""));
+
+  const signIn = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setBusy(false);
+    if (!error) return;
+    if (/rate|too many/i.test(error.message)) return setError("Слишком много попыток. Подождите несколько минут.");
+    setError("Неверная почта или пароль. Забыли пароль? Войдите ссылкой на почту и задайте новый.");
+  };
   const send = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -106,7 +132,10 @@ function Login() {
     if (!error) return setSentTo(addr);
     // same answer for an unknown address, so the form does not reveal who is an admin
     if (/signups not allowed|not found|otp_disabled/i.test(error.message)) return setSentTo(addr);
-    setError(/rate|too many|security purposes/i.test(error.message) ? "Слишком много писем подряд. Подождите минуту и попробуйте снова." : `Не получилось отправить письмо: ${error.message}`);
+    // Supabase's built-in mail sends only a few letters per hour for the whole project
+    if (/email rate limit/i.test(error.message))
+      return setError("Лимит писем Supabase исчерпан (бесплатная почта Supabase — около 2 писем в час). Попробуйте через час или войдите по паролю.");
+    setError(/rate|too many|security purposes/i.test(error.message) ? "Слишком часто. Подождите минуту и попробуйте снова." : `Не получилось отправить письмо: ${error.message}`);
   };
   const verify = async (e: FormEvent) => {
     e.preventDefault();
@@ -116,34 +145,105 @@ function Login() {
     setBusy(false);
     if (error) setError("Код не подошёл или устарел. Запросите новое письмо.");
   };
+
+  const errorLine = error && <p role="alert" className="text-small font-semibold text-primary">{error}</p>;
+  const emailField = (
+    <Label text="Почта">
+      <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
+    </Label>
+  );
+  const card = "flex max-w-[420px] flex-col gap-md rounded-lg bg-surface p-lg";
+  const linkBtn = "text-small font-semibold text-ink-muted underline";
+
+  if (mode === "password")
+    return (
+      <form onSubmit={signIn} className={card}>
+        {emailField}
+        <Label text="Пароль">
+          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+        </Label>
+        {errorLine}
+        <button type="submit" disabled={busy} className={btnPrimary}>
+          {busy ? "Входим…" : "Войти"}
+        </button>
+        <button type="button" onClick={() => switchTo("link")} className={linkBtn}>
+          Забыли пароль? Войти ссылкой на почту
+        </button>
+      </form>
+    );
   if (sentTo)
     return (
-      <form onSubmit={verify} className="flex max-w-[420px] flex-col gap-md rounded-lg bg-surface p-lg">
+      <form onSubmit={verify} className={card}>
         <p>
-          Если <b>{sentTo}</b> — адрес владельца, на него пришло письмо. Откройте ссылку из письма <b>в этом же браузере</b> — и вы внутри.
+          Если <b>{sentTo}</b> — адрес владельца, на него пришло письмо. Откройте ссылку из письма <b>в этом же браузере</b> — и вы внутри. Потом можно задать новый пароль кнопкой «Сменить пароль».
         </p>
         <Label text="Если в письме есть код — введите его">
           <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))} className={inputCls} />
         </Label>
-        {error && <p role="alert" className="text-small font-semibold text-primary">{error}</p>}
+        {errorLine}
         <button type="submit" disabled={busy || code.length < 6} className={btnPrimary}>
           {busy ? "Проверяем…" : "Войти по коду"}
         </button>
-        <button type="button" onClick={() => (setSentTo(""), setCode(""), setError(""))} className="text-small font-semibold text-ink-muted underline">
-          Другая почта / отправить ещё раз
+        <button type="button" onClick={() => switchTo("password")} className={linkBtn}>
+          Войти по паролю
         </button>
       </form>
     );
   return (
-    <form onSubmit={send} className="flex max-w-[420px] flex-col gap-md rounded-lg bg-surface p-lg">
-      <p className="text-small text-ink-muted">Пароль не нужен: мы пришлём ссылку для входа на почту владельца.</p>
-      <Label text="Почта">
-        <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
-      </Label>
-      {error && <p role="alert" className="text-small font-semibold text-primary">{error}</p>}
+    <form onSubmit={send} className={card}>
+      <p className="text-small text-ink-muted">Пришлём ссылку для входа на почту владельца. Бесплатная почта Supabase отправляет около 2 писем в час.</p>
+      {emailField}
+      {errorLine}
       <button type="submit" disabled={busy} className={btnPrimary}>
         {busy ? "Отправляем…" : "Прислать ссылку для входа"}
       </button>
+      <button type="button" onClick={() => switchTo("password")} className={linkBtn}>
+        Войти по паролю
+      </button>
+    </form>
+  );
+}
+
+/** Set a new password while signed in (e.g. after signing in by an e-mailed link). */
+function ChangePassword({ done }: { done: () => void }) {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (pw.length < MIN_PASSWORD) return setMsg({ ok: false, text: `Пароль — не короче ${MIN_PASSWORD} символов.` });
+    if (pw !== pw2) return setMsg({ ok: false, text: "Пароли не совпадают." });
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: /reauthentication|recent/i.test(error.message) ? "Supabase просит войти заново: выйдите, войдите ссылкой на почту и повторите." : `Не сохранилось: ${error.message}` });
+    setPw("");
+    setPw2("");
+    setMsg({ ok: true, text: "Пароль сохранён. Теперь можно входить по почте и паролю." });
+  };
+  return (
+    <form onSubmit={submit} className="flex max-w-[420px] flex-col gap-md rounded-lg bg-surface p-lg">
+      <h2 className="font-display text-[24px] leading-tight">Новый пароль</h2>
+      <Label text={`Пароль (не короче ${MIN_PASSWORD} символов)`}>
+        <input type="password" autoComplete="new-password" required value={pw} onChange={(e) => setPw(e.target.value)} className={inputCls} />
+      </Label>
+      <Label text="Ещё раз">
+        <input type="password" autoComplete="new-password" required value={pw2} onChange={(e) => setPw2(e.target.value)} className={inputCls} />
+      </Label>
+      {msg && (
+        <p role={msg.ok ? "status" : "alert"} className={`text-small font-semibold ${msg.ok ? "text-ink" : "text-primary"}`}>
+          {msg.text}
+        </p>
+      )}
+      <div className="flex items-center gap-md">
+        <button type="submit" disabled={busy} className={btnPrimary}>
+          {busy ? "Сохраняем…" : "Сохранить пароль"}
+        </button>
+        <button type="button" onClick={done} className="text-small font-semibold text-ink-muted underline">
+          Закрыть
+        </button>
+      </div>
     </form>
   );
 }
