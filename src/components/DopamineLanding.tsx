@@ -4,7 +4,10 @@
  * Caveat for handwritten tag notes, New Year tree + string of lights (./decor/NewYear.tsx).
  * Colors / spacing / radii / fonts are Tailwind theme tokens in src/index.css.
  */
+import { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
+import { PHOTO_BG, ProductImg } from "./builder/ProductPhoto";
+import { useInventory } from "../lib/useInventory";
 import BoxBuilder from "./builder/BoxBuilder";
 import { Garland, GiftBox, TreeScene, daysToNewYear } from "./decor/NewYear";
 import { WHATSAPP_PHONE_DISPLAY, WHATSAPP_URL } from "../config";
@@ -13,7 +16,6 @@ import { ruPlural, type Lang } from "../lib/lang";
 import { LangSwitch, useLang } from "../i18n";
 
 import iconHand from "../assets/figma/icon-hand.svg";
-import iconMail from "../assets/figma/icon-mail.svg";
 import iconTruck from "../assets/figma/icon-truck.svg";
 import iconQr from "../assets/figma/icon-qr.svg";
 
@@ -44,8 +46,22 @@ const boxColors: Record<Tone, [string, string, string]> = {
 /* Data (from the business plan)                                       */
 /* ------------------------------------------------------------------ */
 
-type Size = { id: "mini" | "standard" | "large"; title: string; qty: string; price: string; scale: string; tone: Tone; hit?: boolean };
-type Hit = { name: string; category: string; text: string; price: string; tone: Tone };
+type Size = { id: "mini" | "standard" | "large"; title: string; qty: string; scale: string; tone: Tone; hit?: boolean };
+type BenefitIcon = "hand" | "truck" | "qr";
+type HitId = "love" | "family" | "birthday";
+type Hit = { id: HitId; name: string; category: string; text: string; tone: Tone };
+
+/** What is packed in each ready box: catalogue id and how many; the same in every language. */
+const HIT_ITEMS: Record<HitId, [string, number][]> = {
+  love: [["glasses", 2], ["candle", 2], ["toy", 1], ["keychain", 1]],
+  family: [["tasbih", 1], ["xmas-socks", 1], ["glasses", 1], ["candle", 1], ["notebook", 1], ["bottle", 1]],
+  birthday: [["uno", 1], ["keychain", 1], ["candle", 2], ["plasticine", 1], ["notebook", 1], ["bottle", 1]],
+};
+/** Ready boxes with a real photo: public/images/hits/<id>.webp (1600 px) and <id>-800.webp; the rest get the drawn box. */
+const HIT_PHOTOS = new Set<HitId>(["love", "family", "birthday"]);
+
+/** «name», unless the name already carries its own quotes (Бокс «Любовь»). */
+const quoted = (name: string) => (name.includes("«") ? name : `«${name}»`);
 
 const T = {
   kk: {
@@ -68,11 +84,10 @@ const T = {
     tree: "Шамдары бар шырша және астында сыйлық қораптар",
     stickers: ["Жұбыңа", "Ата-анаға", "Туған күн", "Қазақша ашықхат"],
     benefits: [
-      ["Өзің таңдайсың", "Каталогтан кез келген зат"],
-      ["Қазақша ашықхат", "Жылы сөзіңді біз жазамыз"],
-      ["Алматы бойынша", "Курьер немесе өзің алып кету"],
-      ["Kaspi QR", "Аударым немесе QR арқылы"],
-    ],
+      ["hand", "Өзің таңдайсың", "Каталогтан кез келген зат"],
+      ["truck", "Алматы бойынша", "Курьер немесе өзің алып кету"],
+      ["qr", "Kaspi QR", "Аударым немесе QR арқылы"],
+    ] as [BenefitIcon, string, string][],
     howTitle: "3 қадам — және бокс дайын",
     steps: [
       ["Кімге?", "Жұбыңа, ата-анаңа, бауырыңа, туған күнге — санатты таңда."],
@@ -80,20 +95,24 @@ const T = {
       ["Заттар мен ашықхат", "Каталогтан заттарды таңда, ашықхатқа өз сөзіңді жаз. Қалғанын біз істейміз."],
     ],
     sizes: [
-      { id: "mini", title: "Мини", qty: "2–3 зат", price: "5 000 ₸-ден", scale: "w-[72px]", tone: "sky" },
-      { id: "standard", title: "Стандарт", qty: "4–5 зат", price: "~9 000 ₸", scale: "w-[96px]", tone: "primary", hit: true },
-      { id: "large", title: "Үлкен", qty: "6–7 зат", price: "12 000 ₸-ге дейін", scale: "w-[120px]", tone: "violet" },
-    ] as Size[],
+      { id: "mini", title: "Мини", qty: "2–3 зат", scale: "w-[72px]", tone: "sky" },
+      { id: "standard", title: "Стандарт", qty: "4–5 зат", scale: "w-[96px]", tone: "primary", hit: true },
+      { id: "large", title: "Үлкен", qty: "6–7 зат", scale: "w-[120px]", tone: "violet" },
+    ] satisfies Size[],
     popular: "Көбі осыны алады",
     hitsTitle: "Уақытың жоқ па? Дайынын ал",
     hitsSub: "Біз жинап қойған бокстар: таңда да, WhatsApp арқылы тапсырыс бер.",
     hits: [
-      { name: "Махаббат бокс", category: "Жұптарға", text: "Шам, жұп кружка, шоколад, 5 карточка", tone: "primary" },
-      { name: "Анама алғыс", category: "Ата-анаға", text: "Шай жинағы, бал, жылы шұлық, термокружка", tone: "mint" },
-      { name: "Туған күн хит", category: "Туған күн", text: "Сан-шам, шар, тәтті, косметика миниатюрасы", tone: "sun" },
-    ] as Hit[],
+      { id: "love", name: "Махаббат бокс", category: "Жұптарға", text: "Жаңажылдық бокал × 2, шам × 2, жұмсақ ойыншық, брелок", tone: "primary" },
+      { id: "family", name: "Жақындарға", category: "Отбасыға", text: "Тасбих, жылы шұлық, бокал, шам, блокнот, бөтелке", tone: "mint" },
+      { id: "birthday", name: "Туған күн хит", category: "Туған күн", text: "UNO ойыны, брелок, шам × 2, пластилин, блокнот, бөтелке", tone: "sun" },
+    ] satisfies Hit[],
     order: "Тапсырыс беру",
-    hitMessage: (name: string) => `Сәлеметсіз бе! «${name}» хит-боксына тапсырыс бергім келеді.`,
+    inside: "Ішінде не бар",
+    close: "Жабу",
+    giftCount: (n: number) => `${n} сыйлық`,
+    loadingItems: "Құрамы жүктелуде…",
+    hitMessage: (name: string) => `Сәлеметсіз бе! ${quoted(name)} хит-боксына тапсырыс бергім келеді.`,
     promoKicker: "Жаңа жыл, 14 ақпан, 8 наурыз, Наурыз",
     promoTitle: "Жеткізу күнінен 7 күн бұрын тапсырыс бер — −10%",
     promoText: "Әр бокста QR және «келесі тапсырысқа 500 ₸» карточкасы. Мереке күндеріңді жазып аламыз — алдын ала еске саламыз.",
@@ -126,11 +145,10 @@ const T = {
     tree: "Ёлка с гирляндой и подарками под ней",
     stickers: ["Любимому", "Родителям", "День рождения", "Открытка от руки"],
     benefits: [
-      ["Выбираешь сам", "Любой подарок из каталога"],
-      ["Открытка от руки", "Тёплые слова на казахском или русском"],
-      ["По Алматы", "Курьер или самовывоз"],
-      ["Kaspi QR", "Перевод или оплата по QR"],
-    ],
+      ["hand", "Выбираешь сам", "Любой подарок из каталога"],
+      ["truck", "По Алматы", "Курьер или самовывоз"],
+      ["qr", "Kaspi QR", "Перевод или оплата по QR"],
+    ] as [BenefitIcon, string, string][],
     howTitle: "3 шага — и бокс готов",
     steps: [
       ["Кому?", "Любимому, родителям, братьям и сёстрам, на день рождения — выбери, для кого подарок."],
@@ -138,20 +156,24 @@ const T = {
       ["Подарки и открытка", "Выбери подарки в каталоге и напиши свои слова для открытки. Остальное сделаем мы."],
     ],
     sizes: [
-      { id: "mini", title: "Мини", qty: "2–3 предмета", price: "от 5 000 ₸", scale: "w-[72px]", tone: "sky" },
-      { id: "standard", title: "Стандарт", qty: "4–5 предметов", price: "~9 000 ₸", scale: "w-[96px]", tone: "primary", hit: true },
-      { id: "large", title: "Большой", qty: "6–7 предметов", price: "до 12 000 ₸", scale: "w-[120px]", tone: "violet" },
-    ] as Size[],
+      { id: "mini", title: "Мини", qty: "2–3 предмета", scale: "w-[72px]", tone: "sky" },
+      { id: "standard", title: "Стандарт", qty: "4–5 предметов", scale: "w-[96px]", tone: "primary", hit: true },
+      { id: "large", title: "Большой", qty: "6–7 предметов", scale: "w-[120px]", tone: "violet" },
+    ] satisfies Size[],
     popular: "Берут чаще всего",
     hitsTitle: "Нет времени? Возьми готовый",
     hitsSub: "Боксы, которые мы уже собрали: выбери и закажи в WhatsApp.",
     hits: [
-      { name: "Бокс «Любовь»", category: "Для пары", text: "Свеча, парные кружки, шоколад, 5 карточек", tone: "primary" },
-      { name: "Спасибо, мама", category: "Родителям", text: "Чайный набор, мёд, тёплые носки, термокружка", tone: "mint" },
-      { name: "Хит на день рождения", category: "День рождения", text: "Свеча-цифра, шар, сладости, мини-косметика", tone: "sun" },
-    ] as Hit[],
+      { id: "love", name: "Бокс «Любовь»", category: "Для пары", text: "Новогодний бокал × 2, свеча × 2, мягкая игрушка, брелок", tone: "primary" },
+      { id: "family", name: "Для близких", category: "Семье", text: "Тасбих (чётки), тёплые носки, бокал, свеча, блокнот, бутылка", tone: "mint" },
+      { id: "birthday", name: "Хит на день рождения", category: "День рождения", text: "Игра UNO, брелок, свеча × 2, пластилин, блокнот, бутылка", tone: "sun" },
+    ] satisfies Hit[],
     order: "Заказать",
-    hitMessage: (name: string) => `Здравствуйте! Хочу заказать хит-бокс «${name}».`,
+    inside: "Что внутри",
+    close: "Закрыть",
+    giftCount: (n: number) => `${n} ${ruPlural(n, ["подарок", "подарка", "подарков"])}`,
+    loadingItems: "Загружаем состав…",
+    hitMessage: (name: string) => `Здравствуйте! Хочу заказать хит-бокс ${quoted(name)}.`,
     promoKicker: "Новый год, 14 февраля, 8 марта, Наурыз",
     promoTitle: "Закажи за 7 дней до доставки — −10%",
     promoText: "В каждом боксе — QR и карточка «500 ₸ на следующий заказ». Запишем твои праздники и напомним о них заранее.",
@@ -274,11 +296,11 @@ function Hero() {
 
 function Benefits() {
   const t = useT();
-  const icons = [iconHand, iconMail, iconTruck, iconQr];
-  const list = t.benefits.map(([title, text], i) => ({ icon: icons[i], title, text }));
+  const icons: Record<BenefitIcon, string> = { hand: iconHand, truck: iconTruck, qr: iconQr };
+  const list = t.benefits.map(([icon, title, text]) => ({ icon: icons[icon], title, text }));
   return (
     <section className="w-full px-md lg:px-page-x">
-      <ul className="grid grid-cols-1 gap-lg border-y border-border py-lg sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-lg border-y border-border py-lg sm:grid-cols-3">
         {list.map((b) => (
           <li key={b.title} className="flex items-center gap-md">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface">
@@ -321,7 +343,6 @@ function HowItWorks() {
               <div className="flex flex-col gap-1">
                 <h3 className="font-display text-[26px] text-ink">{s.title}</h3>
                 <p className="font-body text-body text-ink-muted">{s.qty}</p>
-                <p className="pt-xs font-body text-body-lg font-bold text-primary">{s.price}</p>
               </div>
               <GiftBox body={body} lid={lid} ribbon={ribbon} className={`shrink-0 ${s.scale}`} />
               {s.hit && (
@@ -335,26 +356,55 @@ function HowItWorks() {
   );
 }
 
+/** Photo of a packed ready box, or the drawn box when there is none yet. */
+function HitPicture({ h, sizes }: { h: Hit; sizes: string }) {
+  const [body, lid, ribbon] = boxColors[h.tone];
+  return HIT_PHOTOS.has(h.id) ? (
+    <img
+      src={`/images/hits/${h.id}-800.webp`}
+      srcSet={`/images/hits/${h.id}-800.webp 800w, /images/hits/${h.id}.webp 1600w`}
+      sizes={sizes}
+      alt={`${h.name}: ${h.text}`}
+      loading="lazy"
+      decoding="async"
+      width={800}
+      height={520}
+      className="absolute inset-0 size-full object-cover"
+    />
+  ) : (
+    <GiftBox body={body} lid={lid} ribbon={ribbon} className="w-[170px] drop-shadow-[0_18px_20px_rgba(58,35,64,0.12)]" />
+  );
+}
+
 function HitBoxes() {
   const t = useT();
+  const [open, setOpen] = useState<Hit | null>(null);
   return (
     <section id="hits" className="flex w-full scroll-mt-24 flex-col gap-2xl bg-surface px-md py-2xl lg:px-page-x lg:py-3xl">
       <SectionHeading title={t.hitsTitle} sub={t.hitsSub} />
       <div className="grid grid-cols-1 gap-lg md:grid-cols-3">
         {t.hits.map((h) => {
-          const [body, lid, ribbon] = boxColors[h.tone];
+          const photo = HIT_PHOTOS.has(h.id);
           return (
-            <article key={h.name} className="flex flex-col gap-md">
-              <div className={`relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[28px] ${toneSoft[h.tone]}`}>
-                <span className="absolute top-md left-md font-hand text-[22px] text-ink-muted">{h.category}</span>
-                <GiftBox body={body} lid={lid} ribbon={ribbon} className="w-[170px] drop-shadow-[0_18px_20px_rgba(58,35,64,0.12)]" />
-              </div>
+            <article key={h.id} className="flex flex-col gap-md">
+              <button
+                type="button"
+                onClick={() => setOpen(h)}
+                aria-haspopup="dialog"
+                aria-label={`${t.inside}: ${h.name}`}
+                className={`group relative flex aspect-[3/2] w-full cursor-pointer items-center justify-center overflow-hidden rounded-[28px] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink ${toneSoft[h.tone]}`}
+              >
+                <HitPicture h={h} sizes="(min-width: 768px) 33vw, 100vw" />
+                <span className={`absolute top-md left-md font-hand text-[22px] text-ink-muted ${photo ? "rounded-full bg-surface/85 px-sm py-[2px] backdrop-blur-sm" : ""}`}>{h.category}</span>
+                <span className="absolute right-md bottom-md rounded-pill bg-ink/85 px-md py-xs font-body text-small font-semibold text-on-primary transition group-hover:bg-ink">
+                  {t.inside} →
+                </span>
+              </button>
               <div className="flex flex-col gap-xs px-xs">
                 <h3 className="font-display text-[26px] leading-[1.1] text-ink">{h.name}</h3>
                 <p className="font-body text-body leading-[1.5] text-ink-muted">{h.text}</p>
               </div>
-              <div className="mt-auto flex items-center justify-between px-xs">
-                <span className="font-body text-[22px] font-bold text-ink">{h.price}</span>
+              <div className="mt-auto flex items-center justify-end px-xs">
                 <Button variant="Dark" href={buildWhatsAppUrl(t.hitMessage(h.name))}>
                   {t.order}
                 </Button>
@@ -363,7 +413,86 @@ function HitBoxes() {
           );
         })}
       </div>
+      {open && <HitDialog h={open} onClose={() => setOpen(null)} />}
     </section>
+  );
+}
+
+/**
+ * What a ready box holds: product photos and names from the live catalogue. A native modal
+ * <dialog>: Esc, focus and the screen reader come for free; a click on the backdrop closes it.
+ * The catalogue is loaded only while the dialog is open.
+ */
+function HitDialog({ h, onClose }: { h: Hit; onClose: () => void }) {
+  const t = useT();
+  const { lang } = useLang();
+  const inv = useInventory();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const nameOf = (id: string) => {
+    const row = inv.rows.find((r) => r.id === id);
+    return row ? (lang === "kk" ? row.name_kk : row.name_ru) : null;
+  };
+  const items = HIT_ITEMS[h.id];
+  const total = items.reduce((n, [, q]) => n + q, 0);
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+      aria-labelledby="hit-dialog-title"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[620px] overflow-y-auto rounded-[28px] bg-surface p-0 text-ink shadow-[0_24px_60px_rgba(58,35,64,0.3)] backdrop:bg-ink/45 backdrop:backdrop-blur-[2px]"
+    >
+      <div className="flex flex-col gap-lg p-lg">
+        <div className={`relative flex aspect-[3/2] max-h-[34dvh] w-full items-center justify-center overflow-hidden rounded-[20px] ${toneSoft[h.tone]}`}>
+          <HitPicture h={h} sizes="(min-width: 680px) 620px, 100vw" />
+          <button
+            type="button"
+            onClick={() => ref.current?.close()}
+            aria-label={t.close}
+            className="absolute top-sm right-sm flex size-10 items-center justify-center rounded-full bg-surface/90 font-body text-[22px] leading-none text-ink shadow-sm hover:bg-surface"
+          >
+            ×
+          </button>
+        </div>
+        <div className="flex flex-col gap-xs">
+          <p className="font-hand text-[22px] text-ink-muted">{h.category}</p>
+          <h2 id="hit-dialog-title" className="font-display text-[30px] leading-[1.1]">{h.name}</h2>
+          <p className="font-body text-body font-semibold text-ink-muted">
+            {t.inside} · {t.giftCount(total)}
+          </p>
+        </div>
+        <ul className="grid grid-cols-2 gap-sm sm:grid-cols-3">
+          {items.map(([id, qty]) => {
+            const name = nameOf(id);
+            return (
+              <li key={id} className="flex flex-col gap-xs rounded-[18px] border border-border p-xs">
+                <div className="relative aspect-square overflow-hidden rounded-[14px]" style={{ background: PHOTO_BG }}>
+                  <ProductImg id={id} alt={name ?? ""} sizes="(min-width: 640px) 180px, 45vw" className="absolute inset-0 size-full object-contain" onError={() => {}} />
+                  {qty > 1 && (
+                    <span className="absolute top-xs right-xs rounded-pill bg-ink px-sm py-[2px] font-body text-small font-bold text-on-primary">× {qty}</span>
+                  )}
+                </div>
+                <p className="px-xs pb-xs font-body text-small leading-tight font-semibold">
+                  {name ?? <span className="text-ink-muted">{inv.status === "error" ? id : t.loadingItems}</span>}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex flex-wrap justify-end gap-sm">
+          <Button variant="Secondary" onClick={() => ref.current?.close()}>
+            {t.close}
+          </Button>
+          <Button variant="Dark" href={buildWhatsAppUrl(t.hitMessage(h.name))}>
+            {t.order}
+          </Button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
