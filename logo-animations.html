@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Анимации буквы D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;600;700&family=Montserrat+Alternates:wght@800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fff7f0; --surface: #fff; --ink: #1f1235; --muted: #6b5f80; --border: #f0e4da;
+    --primary: #ff3d7f; --primary-dark: #d92b66; --primary-soft: #ffe0eb;
+    --sun: #ffc93c; --violet: #7b5cff; --mint: #2fcb98; --sky: #3ba8ff;
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Golos Text", system-ui, sans-serif; padding: 32px 16px 56px; }
+  header, .group-title, .grid { max-width: 1080px; margin-left: auto; margin-right: auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  header p { color: var(--muted); margin: 0 0 8px; }
+  .group-title { font-size: 15px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 28px; margin-bottom: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
+  .stage { position: relative; height: 250px; background: var(--bg); display: grid; place-items: center; cursor: pointer; overflow: hidden; }
+  .stage.dark { background: var(--ink); }
+  .stage svg { width: 220px; height: 220px; overflow: visible; }
+  .hint { position: absolute; left: 12px; top: 10px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface); border-radius: 999px; padding: 4px 10px; }
+  .label { padding: 12px 16px 14px; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex: 1; }
+  .label b { display: block; font-size: 16px; }
+  .label span { color: var(--muted); font-size: 13px; line-height: 1.4; display: block; margin-top: 2px; }
+  .replay { flex: none; border: 0; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font: 600 13px "Golos Text", sans-serif; padding: 8px 12px; cursor: pointer; }
+  .replay:hover { background: var(--primary); color: #fff; }
+
+  /* shared */
+  svg * { transform-box: view-box; }
+  .p { opacity: 0; }
+  .play .p, .open .p { animation: fly .9s cubic-bezier(.2,.8,.3,1) var(--bd, 0s) both; }
+  @keyframes fly {
+    0%   { opacity: 0; transform: translate(0, 0) scale(.3); }
+    15%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1) rotate(var(--r, 0deg)); }
+  }
+
+  /* ---------- A1 · Сборка бокса ---------- */
+  .a1 .fall { opacity: 0; }
+  .play.a1 .fall { animation: fall .55s cubic-bezier(.3,.7,.4,1.2) var(--d) both; }
+  @keyframes fall {
+    0%   { opacity: 0; transform: translateY(-150px); }
+    20%  { opacity: 1; }
+    75%  { transform: translateY(5px); }
+    100% { opacity: 1; transform: none; }
+  }
+  .a1 .lid { transform-origin: 70px 136px; transform: rotate(-115deg); }
+  .play.a1 .lid { animation: lid .55s var(--spring) 1.75s both; }
+  @keyframes lid { from { transform: rotate(-115deg); } to { transform: rotate(0); } }
+  .play.a1 .whole { animation: squish .45s ease-out 2.25s; transform-origin: 100px 140px; }
+  @keyframes squish { 0%,100% { transform: none; } 35% { transform: scale(1.06, .92); } 70% { transform: scale(.97, 1.04); } }
+
+  /* ---------- A2 · Выброс дофамина ---------- */
+  .a2 .capsule { transform-origin: 100px 100px; }
+  .play.a2 .capsule {
+    animation:
+      shake .12s linear 0s 9,
+      toSmile .6s var(--spring) 1.15s both;
+  }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0) rotate(0); }
+    25% { transform: translate(-2px, 1px) rotate(-3deg); }
+    75% { transform: translate(2px, -1px) rotate(3deg); }
+  }
+  @keyframes toSmile { from { transform: rotate(0) scale(1); } to { transform: rotate(90deg) scale(.55, .9); } }
+  .play.a2 .lidfill { animation: fadeOut .25s ease 1.25s both; }
+  @keyframes fadeOut { to { opacity: 0; } }
+  .a2 .eye, .b1 .eye { transform: scale(0); }
+  .a2 .eye { transform-origin: var(--o); }
+  .play.a2 .eye { animation: pop .35s var(--spring) var(--d) forwards; }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+  /* ---------- A3 · Лента ---------- */
+  .a3 .ribbon { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .play.a3 .ribbon { animation: draw 1.6s cubic-bezier(.6,.05,.35,1) .1s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .a3 .bow { transform-origin: 94px 62px; transform: scale(0) rotate(-40deg); }
+  .play.a3 .bow { animation: bow .6s var(--spring) 1.65s forwards; }
+  @keyframes bow { to { transform: scale(1) rotate(0); } }
+  .a3 .tail { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .play.a3 .tail { animation: draw .35s ease-out 1.95s forwards; }
+
+  /* ---------- A4 · Сюрприз внутри (hover) ---------- */
+  .a4 .door { transform-origin: 130px 136px; transition: transform .6s var(--spring); }
+  .open.a4 .door { transform: translate(38px, 8px) rotate(22deg); }
+  .a4 .inside { transform-origin: 100px 100px; transform: scale(.4); opacity: 0; transition: transform .5s var(--spring) .12s, opacity .25s .1s; }
+  .open.a4 .inside { transform: scale(1); opacity: 1; }
+
+  /* ---------- B1 · Прыгающая крышка (hover) ---------- */
+  .b1 .box { transform-origin: 100px 170px; }
+  .open.b1 .box { animation: squish2 .5s ease-out; }
+  @keyframes squish2 { 0%,100% { transform: none; } 30% { transform: scale(1.1, .84); } 65% { transform: scale(.96, 1.05); } }
+  .b1 .letter { transform-origin: 99px 120px; transition: transform .65s var(--spring) .08s; }
+  .open.b1 .letter { transform: translateY(-74px) rotate(-90deg); }
+  .b1 .letter path { transition: fill .3s .15s, stroke .3s .15s; }
+  .open.b1 .letter path { fill: var(--primary); stroke: var(--primary); }
+  .b1 .mini-bow { transform-origin: 99px 22px; transform: scale(0); transition: transform .4s var(--spring); }
+  .open.b1 .mini-bow { transform: scale(1); transition-delay: .55s; }
+
+  /* ---------- B2 · Конструктор ---------- */
+  .play.b2 .blk-a { animation: inLeft .7s var(--spring) .1s both; }
+  .play.b2 .blk-b { animation: inRight .7s var(--spring) .3s both; }
+  .play.b2 .blk-c { animation: inTop .7s var(--spring) .55s both; }
+  @keyframes inLeft  { from { transform: translateX(-170px) rotate(-25deg); } to { transform: none; } }
+  @keyframes inRight { from { transform: translateX(170px) rotate(30deg); } to { transform: none; } }
+  @keyframes inTop   { from { transform: translateY(-170px) rotate(-20deg); } to { transform: none; } }
+  .blk-a, .blk-b, .blk-c { transform-origin: 100px 100px; }
+  .play.b2 .half { animation: merge .35s ease 1.25s both; }
+  @keyframes merge { from { fill: var(--violet); } to { fill: var(--primary); } }
+  .b2 .shadow { opacity: 0; }
+  .play.b2 .shadow { animation: appear .3s ease 1.3s both; }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+  .b2 .merged { transform-origin: 100px 150px; }
+  .play.b2 .merged { animation: squish .45s ease-out 1.2s; }
+  .b2 .bigbow { transform-origin: 98px 56px; transform: scale(0); }
+  .play.b2 .bigbow { animation: pop .5s var(--spring) 1.5s forwards; }
+
+  /* ---------- B3 · Свайп-распаковка ---------- */
+  .b3 .zip { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+  .play.b3 .zip { animation: unzip .7s cubic-bezier(.7,0,.3,1) .5s forwards; }
+  @keyframes unzip { to { stroke-dashoffset: -1; } }
+  .b3 .pull { opacity: 1; }
+  .play.b3 .pull { animation: pull .7s cubic-bezier(.7,0,.3,1) .5s forwards; }
+  @keyframes pull { 0% { transform: none; opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(72px); opacity: 0; } }
+  .b3 .shell { transform-origin: 94px 136px; }
+  .play.b3 .shell { animation: swing .7s var(--spring) 1.2s both; }
+  @keyframes swing { from { transform: none; } to { transform: translate(26px, 6px) rotate(62deg); } }
+  .b3 .flash { transform-origin: 100px 100px; transform: scale(0); opacity: 0; }
+  .play.b3 .flash { animation: flash 1s ease-out 1.25s both; }
+  @keyframes flash { 0% { transform: scale(0); opacity: 1; } 60% { opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+
+  /* ---------- B4 · Пульс (HTML) ---------- */
+  .b4 .mock { width: 210px; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+  .b4 .logo { display: flex; align-items: center; gap: 10px; }
+  .b4 .sq { position: relative; width: 52px; height: 52px; border-radius: 16px; background: var(--primary); color: #fff; display: grid; place-items: center; font: 800 26px "Montserrat Alternates", sans-serif; }
+  .b4 .sq .glow { position: absolute; inset: 0; border-radius: 16px; pointer-events: none; }
+  .b4 .sq.pulse .ch { animation: pulse .35s ease-out; }
+  .b4 .sq.pulse .glow { animation: glow .8s ease-out; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 40% { transform: scale(1.15); } }
+  @keyframes glow { 0% { box-shadow: 0 0 0 0 rgba(255,201,60,.9); } 100% { box-shadow: 0 0 0 22px rgba(255,201,60,0); } }
+  .b4 .word { font: 800 22px "Montserrat Alternates", sans-serif; }
+  .b4 .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .b4 .chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 7px 12px; font: 600 13px "Golos Text", sans-serif; color: var(--ink); cursor: pointer; }
+  .b4 .chip:active { transform: scale(.96); }
+  .b4 .count { font-size: 13px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Анимации буквы D: 8 сценариев</h1>
+  <p>Нажмите на сцену или «Повторить», чтобы проиграть ещё раз. Сцены с пометкой «Наведите» реагируют на курсор, на телефоне — на нажатие.</p>
+</header>
+
+<div class="group-title">Набор 1</div>
+<div class="grid">
+
+  <!-- A1 -->
+  <div class="card">
+    <div class="stage a1 auto">
+      <svg viewBox="0 0 200 200">
+        <g class="whole">
+          <g class="fall" style="--d:.1s"><circle cx="88" cy="122" r="9" fill="var(--mint)"/></g>
+          <g class="fall" style="--d:.25s"><rect x="100" y="110" width="17" height="17" rx="3" fill="var(--sun)"/></g>
+          <g class="fall" style="--d:.4s"><circle cx="118" cy="110" r="7" fill="var(--sky)"/></g>
+          <g class="fall" style="--d:.55s"><path d="M90 88 l3.5 7 7.5 1-5.5 5.2 1.4 7.6-6.9-3.7-6.9 3.7 1.4-7.6-5.5-5.2 7.5-1z" fill="var(--violet)"/></g>
+          <g class="fall" style="--d:.7s"><circle cx="112" cy="93" r="8" fill="#ffb3cc"/></g>
+          <g class="fall" style="--d:.85s"><rect x="79" y="72" width="12" height="12" rx="2" fill="var(--mint)" transform="rotate(15 85 78)"/></g>
+          <g class="fall" style="--d:1s"><circle cx="103" cy="77" r="7" fill="var(--sun)"/></g>
+          <g class="fall" style="--d:1.15s"><path d="M120 86 l2.6 5.2 5.6.8-4.1 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-3.9 5.6-.8z" fill="var(--sky)"/></g>
+          <path d="M70 64 H94 A36 36 0 0 1 94 136 H70" fill="none" stroke="var(--primary)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+          <line class="lid" x1="70" y1="64" x2="70" y2="136" stroke="var(--primary)" stroke-width="9" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+    <div class="label"><div><b>1 · Сборка бокса</b><span>Фигурки-сладости падают внутрь D, ножка буквы захлопывается как крышка</span></div><button class="replay">Повторить</button></div>
+  </div>
+
+  <!-- A2 -->
+  <div class="card">
+    <div class="stage a2 auto">
+      <svg viewBox="0 0 200 200">
+        <g class="burst" data-x="100" data-y="100" data-n="12" data-dist="85" data-kind="heart" style="--bd:1.25s"></g>
+        <g class="capsule">
+          <path d="M70 64 H94 A36 36 0 0 1 94 136 H70 Z" fill="none" stroke="var(--primary)" stroke-width="16" stroke-linejoin="round"/>
+          <path class="lidfill" d="M70 64 H94 A36 36 0 0 1 94 136 H70 Z" fill="var(--primary)"/>
+        </g>
+        <circle class="eye" cx="86" cy="64" r="6" fill="var(--ink)" style="--o:86px 64px;--d:1.55s"/>
+        <circle class="eye" cx="114" cy="64" r="6" fill="var(--ink)" style="--o:114px 64px;--d:1.62s"/>
+      </svg>
+    </div>
+    <div class="label"><div><b>2 · Выброс дофамина</b><span>Капсула дрожит от предвкушения, раскрывается в улыбку, вылетают сердечки</span></div><button class="replay">Повторить</button></div>
+  </div>
+
+  <!-- A3 -->
+  <div class="card">
+    <div class="stage a3 auto">
+      <svg viewBox="0 0 200 200">
+        <path class="ribbon" pathLength="1" d="M70 64 V136 H94 A36 36 0 0 0 94 64 H84" fill="none" stroke="var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <g class="bow">
+          <path d="M94 62 C80 44 66 58 94 62 Z" fill="none" stroke="var(--primary)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M94 62 C108 44 122 58 94 62 Z" fill="none" stroke="var(--primary)" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="94" cy="62" r="5" fill="var(--sun)"/>
+        </g>
+        <path class="tail" pathLength="1" d="M94 64 L104 80" fill="none" stroke="var(--primary)" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="label"><div><b>3 · Развязывание ленты</b><span>D рисуется шёлковой лентой и завязывается бантом справа сверху</span></div><button class="replay">Повторить</button></div>
+  </div>
+
+  <!-- A4 -->
+  <div class="card">
+    <div class="stage a4 hover">
+      <span class="hint">Наведите</span>
+      <svg viewBox="0 0 200 200">
+        <defs>
+          <radialGradient id="g4"><stop offset="0" stop-color="var(--sun)"/><stop offset="1" stop-color="var(--primary)"/></radialGradient>
+        </defs>
+        <g class="inside">
+          <circle cx="100" cy="100" r="30" fill="url(#g4)"/>
+          <text x="100" y="102" font-size="30" text-anchor="middle" dominant-baseline="central">🎁</text>
+        </g>
+        <g class="burst" data-x="100" data-y="100" data-n="14" data-dist="80" data-kind="confetti" style="--bd:.15s"></g>
+        <line x1="70" y1="64" x2="70" y2="136" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>
+        <path class="door" d="M70 64 H94 A36 36 0 0 1 94 136 H70" fill="var(--bg)" stroke="var(--ink)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="label"><div><b>4 · Сюрприз внутри</b><span>Строгая D; при наведении дуга отъезжает как дверца, внутри подарок и конфетти</span></div><button class="replay">Повторить</button></div>
+  </div>
+</div>
+
+<div class="group-title">Набор 2</div>
+<div class="grid">
+
+  <!-- B1 -->
+  <div class="card">
+    <div class="stage b1 hover">
+      <span class="hint">Наведите</span>
+      <svg viewBox="0 0 200 200">
+        <rect class="box" x="50" y="70" width="100" height="100" rx="30" fill="var(--primary)"/>
+        <g class="burst" data-x="99" data-y="60" data-n="12" data-dist="70" data-kind="confetti" style="--bd:.45s"></g>
+        <g class="letter">
+          <path d="M80 98 H96 A22 22 0 0 1 96 142 H80 Z" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+        </g>
+        <g class="mini-bow">
+          <path d="M99 24 C90 12 82 22 99 24 Z M99 24 C108 12 116 22 99 24 Z" fill="var(--sun)" stroke="var(--sun)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="99" cy="24" r="4" fill="#e0a81f"/>
+        </g>
+      </svg>
+    </div>
+    <div class="label"><div><b>5 · Прыгающая крышка</b><span>Сквиркл сжимается, D подпрыгивает и становится крышкой, вылетает бантик</span></div><button class="replay">Повторить</button></div>
+  </div>
+
+  <!-- B2 -->
+  <div class="card">
+    <div class="stage b2 auto">
+      <svg viewBox="0 0 200 200">
+        <g class="merged">
+          <path class="shadow" d="M68 62 H100 A44 44 0 0 1 100 150 H68 Z" fill="var(--primary-dark)"/>
+          <g class="blk-a"><rect x="62" y="56" width="36" height="88" rx="8" fill="var(--primary)"/></g>
+          <g class="blk-b"><path class="half" d="M94 56 A44 44 0 0 1 94 144 Z" fill="var(--violet)"/></g>
+          <g class="blk-c"><rect x="58" y="93" width="84" height="14" rx="4" fill="var(--sun)"/></g>
+        </g>
+        <g class="bigbow">
+          <path d="M98 56 C84 36 70 52 98 56 Z M98 56 C112 36 126 52 98 56 Z" fill="var(--sun)" stroke="var(--sun)" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="98" cy="56" r="6" fill="#e0a81f"/>
+        </g>
+      </svg>
+    </div>
+    <div class="label"><div><b>6 · Конструктор-трансформер</b><span>Три блока из палитры слетаются и собираются в D с лентой и бантом</span></div><button class="replay">Повторить</button></div>
+  </div>
+
+  <!-- B3 -->
+  <div class="card">
+    <div class="stage b3 dark auto">
+      <svg viewBox="0 0 200 200">
+        <defs>
+          <radialGradient id="g3"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="var(--sun)"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle class="flash" cx="100" cy="100" r="40" fill="url(#g3)"/>
+        <g class="burst" data-x="100" data-y="100" data-n="8" data-dist="80" data-kind="gifts" style="--bd:1.35s"></g>
+        <line class="zip" pathLength="1" x1="70" y1="64" x2="70" y2="136" stroke="var(--primary)" stroke-width="12" stroke-linecap="round"/>
+        <rect class="pull" x="63" y="58" width="14" height="12" rx="4" fill="var(--sun)"/>
+        <path class="shell" d="M70 64 H94 A36 36 0 0 1 94 136 H70" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="label"><div><b>7 · Свайп-распаковка</b><span>Ножка D расстёгивается как молния, дуга распахивается, внутри вспышка и подарки</span></div><button class="replay">Повторить</button></div>
+  </div>
+
+  <!-- B4 -->
+  <div class="card">
+    <div class="stage b4">
+      <div class="mock">
+        <div class="logo"><div class="sq"><span class="ch">D</span><span class="glow"></span></div><span class="word">Dopamine</span></div>
+        <div class="chips">
+          <button class="chip">+ Шоколад</button>
+          <button class="chip">+ Кружка</button>
+          <button class="chip">+ Свеча</button>
+        </div>
+        <div class="count">В боксе: <b>0</b></div>
+      </div>
+    </div>
+    <div class="label"><div><b>8 · Живой пульс</b><span>Добавьте товар: D в логотипе пульсирует, вокруг расходится жёлтое свечение</span></div><button class="replay">Повторить</button></div>
+  </div>
+</div>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  const PALETTE = ["#ff3d7f", "#ffc93c", "#7b5cff", "#2fcb98", "#3ba8ff"];
+  const GIFTS = ["🎁", "❤️", "☕", "🎀", "🍫", "🕯️", "⭐", "💌"];
+
+  // particle bursts
+  document.querySelectorAll("g.burst").forEach((g) => {
+    const x = +g.dataset.x, y = +g.dataset.y, n = +g.dataset.n, dist = +g.dataset.dist, kind = g.dataset.kind;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.2 : -0.15);
+      const d = dist * (0.7 + ((i * 37) % 10) / 22);
+      let el;
+      if (kind === "heart" || kind === "gifts") {
+        el = document.createElementNS(NS, "text");
+        el.setAttribute("x", x); el.setAttribute("y", y);
+        el.setAttribute("text-anchor", "middle"); el.setAttribute("dominant-baseline", "central");
+        el.setAttribute("font-size", kind === "heart" ? 12 + (i % 3) * 4 : 20);
+        el.textContent = kind === "heart" ? "♥" : GIFTS[i % GIFTS.length];
+        if (kind === "heart") el.setAttribute("fill", i % 3 ? "#ff3d7f" : "#ffc93c");
+      } else {
+        el = document.createElementNS(NS, i % 2 ? "rect" : "circle");
+        if (i % 2) { el.setAttribute("x", x - 3); el.setAttribute("y", y - 4); el.setAttribute("width", 6); el.setAttribute("height", 8); el.setAttribute("rx", 1.5); }
+        else { el.setAttribute("cx", x); el.setAttribute("cy", y); el.setAttribute("r", 3.5); }
+        el.setAttribute("fill", PALETTE[i % PALETTE.length]);
+      }
+      el.setAttribute("class", "p");
+      el.style.transformOrigin = `${x}px ${y}px`;
+      el.style.setProperty("--x", `${Math.cos(a) * d}px`);
+      el.style.setProperty("--y", `${Math.sin(a) * d}px`);
+      el.style.setProperty("--r", `${(i % 2 ? 1 : -1) * 120}deg`);
+      g.appendChild(el);
+    }
+  });
+
+  function restart(stage, cls) {
+    stage.classList.remove(cls);
+    void stage.getBoundingClientRect();
+    stage.classList.add(cls);
+  }
+
+  // autoplay scenes
+  document.querySelectorAll(".stage.auto").forEach((s) => {
+    restart(s, "play");
+    s.addEventListener("click", () => restart(s, "play"));
+  });
+
+  // hover scenes
+  document.querySelectorAll(".stage.hover").forEach((s) => {
+    s.addEventListener("mouseenter", () => s.classList.add("open"));
+    s.addEventListener("mouseleave", () => s.classList.remove("open"));
+    s.addEventListener("click", () => s.classList.toggle("open"));
+  });
+
+  // pulse scene
+  const b4 = document.querySelector(".b4");
+  const sq = b4.querySelector(".sq");
+  const count = b4.querySelector(".count b");
+  let n = 0;
+  const pulse = () => restart(sq, "pulse");
+  b4.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", (e) => { e.stopPropagation(); count.textContent = ++n; pulse(); }));
+
+  // replay buttons
+  document.querySelectorAll(".card").forEach((card) => {
+    const s = card.querySelector(".stage");
+    card.querySelector(".replay").addEventListener("click", () => {
+      if (s.classList.contains("b4")) { count.textContent = ++n; pulse(); return; }
+      if (s.classList.contains("hover")) {
+        s.classList.remove("open"); void s.getBoundingClientRect();
+        setTimeout(() => s.classList.add("open"), 450);
+        setTimeout(() => s.classList.remove("open"), 2600);
+        return;
+      }
+      restart(s, "play");
+    });
+  });
+</script>
+</body>
+</html>
