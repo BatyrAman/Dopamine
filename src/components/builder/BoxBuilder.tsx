@@ -11,7 +11,6 @@ import { Icon } from "./Icons";
 import {
   DISTRICTS,
   FILTERS,
-  PREPAY_SHARE,
   RECIPIENTS,
   SIZES,
   rowToItem,
@@ -123,7 +122,6 @@ const BT = {
     receiverPhone: "Алушының телефоны (басқа адам болса)",
     blocked: "WhatsApp ашылмады — браузер жаңа терезені бөгеп тастаған болуы мүмкін.",
     sendWa: "Тапсырысты WhatsApp-қа жіберу",
-    payment: (pct: number, sum: string) => `Төлем: Kaspi QR не аударым · алдын ала ${pct}% — ${sum} (жеткізусіз). Төлемнен кейін заттарды сатып алып, жинаймыз.`,
     builderTitle: "Боксыңды өзің жина",
     back: (s: string) => `Артқа: ${s.toLowerCase()}`,
     barCount: (c: number, m: number) => `${c} / ${m} зат${c < m ? ` · тағы ${m - c}` : ""}`,
@@ -236,7 +234,6 @@ const BT = {
     receiverPhone: "Телефон получателя (если это другой человек)",
     blocked: "WhatsApp не открылся — возможно, браузер заблокировал новое окно.",
     sendWa: "Отправить заказ в WhatsApp",
-    payment: (pct: number, sum: string) => `Оплата: Kaspi QR или перевод · предоплата ${pct}% — ${sum} (без доставки). После оплаты закупим подарки и соберём бокс.`,
     builderTitle: "Собери бокс сам",
     back: (s: string) => `Назад: ${s.toLowerCase()}`,
     barCount: (c: number, m: number) => `${c} из ${m}${c < m ? ` · ещё ${m - c}` : ""}`,
@@ -1252,10 +1249,6 @@ function StepReview({ b }: { b: B }) {
           </a>
         </div>
       )}
-
-      <p className="rounded-md bg-sun-soft px-md py-sm font-body text-small text-ink">
-        {b.t.payment(Math.round(PREPAY_SHARE * 100), formatTenge(Math.round(b.total * PREPAY_SHARE)))}
-      </p>
     </div>
   );
 }

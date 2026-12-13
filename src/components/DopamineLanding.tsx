@@ -82,7 +82,7 @@ const T = {
       ["−10%", "7 күн бұрын тапсырыс берсең"],
     ],
     tree: "Шамдары бар шырша және астында сыйлық қораптар",
-    stickers: ["Жұбыңа", "Ата-анаға", "Туған күн", "Қазақша ашықхат"],
+    stickers: ["Жұбыңа", "Ата-анаға", "Туған күн"],
     benefits: [
       ["hand", "Өзің таңдайсың", "Каталогтан кез келген зат"],
       ["truck", "Алматы бойынша", "Курьер немесе өзің алып кету"],
@@ -143,7 +143,7 @@ const T = {
       ["−10%", "при заказе за 7 дней"],
     ],
     tree: "Ёлка с гирляндой и подарками под ней",
-    stickers: ["Любимому", "Родителям", "День рождения", "Открытка от руки"],
+    stickers: ["Любимому", "Родителям", "День рождения"],
     benefits: [
       ["hand", "Выбираешь сам", "Любой подарок из каталога"],
       ["truck", "По Алматы", "Курьер или самовывоз"],
@@ -250,7 +250,7 @@ function Hero() {
     { x: 2, y: 44, dot: "bg-sun" },
     { x: 58, y: 62, dot: "bg-violet" },
   ];
-  const stickers = spots.map((p, i) => ({ ...p, label: t.stickers[i] }));
+  const stickers = t.stickers.map((label, i) => ({ ...spots[i], label }));
   return (
     <section className="relative flex w-full flex-col items-center gap-2xl px-md pt-2xl pb-2xl lg:flex-row lg:px-page-x lg:pt-[72px] lg:pb-3xl">
       <div className="flex min-w-0 flex-1 flex-col gap-lg">
