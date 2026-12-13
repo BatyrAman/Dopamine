@@ -35,7 +35,7 @@ import { supabase } from "../../lib/supabase";
 import { useInventory } from "../../lib/useInventory";
 import { canAddMore, clampCart } from "../../lib/stock";
 import { boxPrice } from "../../lib/adminEdit";
-import { floorShare, layerCount, packBox, type Box, type Piece } from "../../lib/pack";
+import { layerCount, packBox, volumeShare, type Box, type Piece } from "../../lib/pack";
 import { flySource, queueFlight, runFlights } from "./flight";
 import { PHOTO_BG, ProductImg, useProductPhoto } from "./ProductPhoto";
 
@@ -134,7 +134,7 @@ const BT = {
     approx: (w: number, d: number) => `≈ ${w} × ${d} см`,
     boxSize: (w: number, d: number) => `Қорап ${w} × ${d} см`,
     layers: (n: number) => `${n} қабат`,
-    floorTaken: (p: number) => `түбінің ${p}% толды`,
+    volumeTaken: (p: number) => `көлемінің ${p}% толды`,
     boxEmpty: "Сыйлық қос — ол осы қорапқа түседі",
     boxHint: "Сыйлықтарды бәрі бір қорапқа сыятындай орналастырамыз: түбі толса, үстіне екінші қабат. Орын жетпесе, затты қосу мүмкін емес.",
     boxLabel: (names: string) => `Қораптың үстінен көрінісі: ${names}`,
@@ -247,7 +247,7 @@ const BT = {
     approx: (w: number, d: number) => `≈ ${w} × ${d} см`,
     boxSize: (w: number, d: number) => `Коробка ${w} × ${d} см`,
     layers: (n: number) => `${n} ${ruPlural(n, ["слой", "слоя", "слоёв"])}`,
-    floorTaken: (p: number) => `занято ${p}% дна`,
+    volumeTaken: (p: number) => `заполнено ${p}% объёма`,
     boxEmpty: "Добавь подарок — он ляжет в эту коробку",
     boxHint: "Раскладываем подарки так, чтобы всё поместилось в одну коробку: когда дно заполнено — вторым слоем сверху. Если места не хватает, предмет добавить нельзя.",
     boxLabel: (names: string) => `Коробка, вид сверху: ${names}`,
@@ -355,7 +355,7 @@ function useBuilder() {
     });
   const box = boxOf(size);
   const layout = useMemo(() => (box ? packBox(box, piecesOf(cart)) : null), [box?.w, box?.d, box?.h, cart, itemById]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** Whether one more of `id` still fits on the bottom of the box (unknown box: no limit). */
+  /** Whether one more of `id` still fits in the box by size and volume (unknown box: no limit). */
   const fitsIn = (c: Cart, id: string, bx: Box | null = box) => !bx || packBox(bx, piecesOf({ ...c, [id]: (c[id] ?? 0) + 1 })) !== null;
   const fits = useMemo(() => Object.fromEntries(items.map((i) => [i.id, fitsIn(cart, i.id)])), [items, cart, box?.w, box?.d, box?.h]); // eslint-disable-line react-hooks/exhaustive-deps
   const promoEligible = isPromoEligible(today, deliveryDate || null);
@@ -562,7 +562,7 @@ function BoxView({ b, compact = false }: { b: B; compact?: boolean }) {
   const W = turn ? box.d : box.w;
   const D = turn ? box.w : box.d;
   const placed = (b.layout ?? []).map((p) => (turn ? { ...p, x: p.y, y: p.x, w: p.d, d: p.w } : p));
-  const share = b.layout ? Math.round(floorShare(box, b.layout) * 100) : 0;
+  const share = b.layout ? Math.round(volumeShare(box, b.layout) * 100) : 0;
   const layers = b.layout ? layerCount(b.layout) : 0;
   const names = b.lines.map((l) => `${l.item.name[b.lang]}${l.qty > 1 ? ` × ${l.qty}` : ""}`).join(", ");
   return (
@@ -599,7 +599,7 @@ function BoxView({ b, compact = false }: { b: B; compact?: boolean }) {
       <figcaption className={`flex flex-col gap-[2px] font-body text-small text-ink-muted ${compact ? "" : "sm:max-w-[260px]"}`}>
         <span className="font-semibold text-ink">
           {b.t.boxSize(box.w, box.d)}
-          {placed.length > 0 && ` · ${layers > 1 ? b.t.layers(layers) : b.t.floorTaken(share)}`}
+          {placed.length > 0 && ` · ${layers > 1 ? `${b.t.layers(layers)} · ` : ""}${b.t.volumeTaken(share)}`}
         </span>
         {!compact && <span>{b.t.boxHint}</span>}
       </figcaption>

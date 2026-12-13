@@ -1,34 +1,58 @@
 /**
- * Lays gifts in a box, so the site only lets a customer pick what really fits. Gifts lie in
- * layers: the bottom first, then a layer on top of it while the box height allows. Inside a
- * layer: MaxRects packing with 90° turns and a small gap for the filler. Pure: no React.
+ * Decides whether gifts fit a box and lays them out for the picture. A gift fits if it goes into
+ * the box in some position (lying flat, on its side or upright) and all gifts together take no
+ * more than FILL_LIMIT of the box volume; gifts may lie on top of each other. How many gifts a
+ * box holds at most is the size's own limit, checked by the builder. The picture: layers seen
+ * from above, MaxRects packing with 90° turns and a small gap for the filler. Pure: no React.
  */
 
 export type Box = { w: number; d: number; h: number };
 export type Piece = { key: string; w: number; d: number; h: number };
-export type Placed = { key: string; x: number; y: number; w: number; d: number; layer: number };
+export type Placed = { key: string; x: number; y: number; w: number; d: number; h: number; layer: number };
 type Rect = { x: number; y: number; w: number; h: number };
 
-/** Space between pieces and around the edges, cm. */
+/** Space between pieces, cm; half of it at the walls. */
 export const PACK_GAP = 1;
 
+/** Share of the box volume gifts may fill: they are not perfect blocks and need some filler. */
+export const FILL_LIMIT = 0.8;
+
+const volume = (p: { w: number; d: number; h: number }) => p.w * p.d * p.h;
+
 /**
- * Places every piece or returns null. Tries the order the pieces were added first, so
- * pieces already shown keep their place; then bigger-first orders that fit more.
+ * The position a piece lies in: as given if that fits, else the flattest one that does
+ * (footprint inside the walls, height under the lid). Null if it fits no way.
  */
-export function packBox(box: Box, pieces: Piece[], gap = PACK_GAP): Placed[] | null {
-  if (pieces.some((p) => p.h > box.h)) return null;
-  const area = (p: Piece) => p.w * p.d;
-  const orders = [
-    pieces,
-    [...pieces].sort((a, b) => area(b) - area(a)),
-    [...pieces].sort((a, b) => Math.max(b.w, b.d) - Math.max(a.w, a.d)),
+function lie(box: Box, p: Piece, gap: number): Piece | null {
+  const [W, D] = [Math.max(box.w, box.d), Math.min(box.w, box.d)];
+  const ways: [number, number, number][] = [
+    [p.w, p.d, p.h],
+    ...([[p.w, p.d, p.h], [p.w, p.h, p.d], [p.d, p.h, p.w]] as [number, number, number][]).sort((a, b) => a[2] - b[2]),
   ];
-  for (const order of orders) {
-    const placed = layered(box, order, gap);
-    if (placed) return placed;
+  for (const [a, b, h] of ways) {
+    if (h <= box.h && Math.max(a, b) + gap <= W + 1e-9 && Math.min(a, b) + gap <= D + 1e-9) return { key: p.key, w: a, d: b, h };
   }
   return null;
+}
+
+/**
+ * Lays every piece out or returns null when one does not fit the box at all or together they
+ * overfill it. Tries the order the pieces were added first, so pieces already shown keep their
+ * place; a bigger-first order is used only when it needs fewer layers.
+ */
+export function packBox(box: Box, pieces: Piece[], gap = PACK_GAP): Placed[] | null {
+  const laid = pieces.map((p) => lie(box, p, gap));
+  if (laid.some((p) => !p)) return null;
+  if (pieces.reduce((s, p) => s + volume(p), 0) > volume(box) * FILL_LIMIT + 1e-9) return null;
+  const ps = laid as Piece[];
+  const area = (p: Piece) => p.w * p.d;
+  const orders = [ps, [...ps].sort((a, b) => area(b) - area(a)), [...ps].sort((a, b) => Math.max(b.w, b.d) - Math.max(a.w, a.d))];
+  let best: Placed[] | null = null;
+  for (const order of orders) {
+    const placed = layered(box, order, gap);
+    if (!best || layerCount(placed) < layerCount(best)) best = placed;
+  }
+  return best;
 }
 
 /** Share of the box bottom the pieces of the bottom layer cover, 0–1. */
@@ -36,42 +60,33 @@ export function floorShare(box: Box, placed: Placed[]): number {
   return placed.filter((p) => p.layer === 0).reduce((s, p) => s + p.w * p.d, 0) / (box.w * box.d);
 }
 
+/** Share of the box volume the pieces take, 0–1. */
+export function volumeShare(box: Box, placed: Placed[]): number {
+  return placed.reduce((s, p) => s + volume(p), 0) / volume(box);
+}
+
 /** Number of layers used. */
 export const layerCount = (placed: Placed[]) => placed.reduce((n, p) => Math.max(n, p.layer + 1), 0);
 
-type Layer = { free: Rect[]; h: number };
-
-function layered(box: Box, pieces: Piece[], gap: number): Placed[] | null {
-  const layers: Layer[] = [];
+/** Lowest layer with room for the piece, or a new layer on top. Every piece fits an empty layer. */
+function layered(box: Box, pieces: Piece[], gap: number): Placed[] {
+  const layers: Rect[][] = [];
   const out: Placed[] = [];
-  const height = () => layers.reduce((s, l) => s + l.h, 0);
   for (const p of pieces) {
-    let done = false;
-    // lowest layer first; a taller piece raises its layer only if the box still closes
-    for (let i = 0; i < layers.length && !done; i++) {
-      const l = layers[i];
-      if (height() - l.h + Math.max(l.h, p.h) > box.h) continue;
-      const spot = place(l.free, p, gap);
-      if (!spot) continue;
-      l.free = spot.free;
-      l.h = Math.max(l.h, p.h);
-      out.push({ ...spot.placed, layer: i });
-      done = true;
+    let i = layers.findIndex((free) => place(free, p, gap));
+    if (i < 0) {
+      layers.push([{ x: gap / 2, y: gap / 2, w: box.w, h: box.d }]);
+      i = layers.length - 1;
     }
-    if (done) continue;
-    if (height() + p.h > box.h) return null;
-    const l: Layer = { free: [{ x: gap, y: gap, w: box.w - gap, h: box.d - gap }], h: p.h };
-    const spot = place(l.free, p, gap);
-    if (!spot) return null;
-    l.free = spot.free;
-    layers.push(l);
-    out.push({ ...spot.placed, layer: layers.length - 1 });
+    const spot = place(layers[i], p, gap)!;
+    layers[i] = spot.free;
+    out.push({ ...spot.placed, h: p.h, layer: i });
   }
   return out;
 }
 
 /** Best-short-side-fit spot for one piece; pieces and free space are inflated by the gap. */
-function place(free: Rect[], p: Piece, gap: number): { placed: Omit<Placed, "layer">; free: Rect[] } | null {
+function place(free: Rect[], p: Piece, gap: number): { placed: Omit<Placed, "layer" | "h">; free: Rect[] } | null {
   let best: { r: Rect; w: number; h: number; s1: number; s2: number } | null = null;
   for (const r of free) {
     for (const [w, h] of [
