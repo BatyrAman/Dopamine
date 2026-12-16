@@ -4,6 +4,7 @@ import "./index.css";
 import DopamineLanding from "./components/DopamineLanding";
 import DopamineIntro from "./components/DopamineIntro";
 import { LangProvider } from "./i18n";
+import { trackLinkGoals } from "./lib/metrika";
 /**
  * The owner's page exists only in `npm run dev` / `npm run admin` on the owner's computer.
  * In a production build import.meta.env.DEV is false, so the import below is dropped and
@@ -11,6 +12,8 @@ import { LangProvider } from "./i18n";
  */
 const Admin = import.meta.env.DEV ? lazy(() => import("./components/admin/Admin")) : null;
 const isAdmin = !!Admin && window.location.pathname.replace(/\/+$/, "") === "/admin";
+
+if (!isAdmin) trackLinkGoals();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

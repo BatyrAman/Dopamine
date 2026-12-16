@@ -23,6 +23,7 @@ import {
   type SizeId,
   type Tone,
 } from "./data";
+import { goal, STEP_GOALS } from "../../lib/metrika";
 import { DELIVERY_COST_NOTE, DELIVERY_DATE_NOTE, buildOrderMessage, buildWhatsAppUrl, isOrderValid, validateOrder, type DeliveryMethod, type OrderDraft, type OrderField } from "../../lib/order";
 import { calculatePricing, formatTenge } from "../../lib/pricing";
 import { PROMO_TEXT, isPromoEligible } from "../../lib/promo";
@@ -322,6 +323,12 @@ function useBuilder() {
     }
   }, [stockOf, cart, inv.status, order]);
 
+  // Metrika funnel: one goal per builder step the customer reaches
+  useEffect(() => {
+    const g = STEP_GOALS[step];
+    if (g) goal(g);
+  }, [step]);
+
   // after a failed submit, move focus to the first invalid field (rendered by now)
   useEffect(() => {
     if (!invalidSubmits) return;
@@ -390,6 +397,7 @@ function useBuilder() {
   /** Adds one; `from` is the picture the "hand" picks the gift up from. */
   const add = (id: string, from?: Element | null) => {
     if (!canAdd(id)) return;
+    goal("gift_added", { item: id });
     queueFlight(`${id}#${cart[id] ?? 0}`, from);
     setCart((c) => (canAddMore(c, stockOf, id, max - count) && fitsIn(c, id) ? { ...c, [id]: (c[id] ?? 0) + 1 } : c));
   };
@@ -434,7 +442,9 @@ function useBuilder() {
     setAttempted(true);
     setFallbackUrl(null);
     setSubmitError(null);
+    goal("order_attempt");
     if (!orderValid) {
+      goal("order_invalid", { fields: Object.keys(errors) });
       setInvalidSubmits((n) => n + 1);
       return;
     }
@@ -455,10 +465,12 @@ function useBuilder() {
       win?.close();
       // P0429 = the database's order rate limit (place_order)
       setSubmitError(error?.code === "P0429" ? t.orderBusy : t.orderFailed);
+      goal("order_failed", { reason: error?.code ?? "no_data" });
       return;
     }
     if (!res.ok || !res.order_no) {
       win?.close();
+      goal("order_failed", { reason: "out_of_stock" });
       const ids = (res.short ?? []).map((x) => x.id);
       setSubmitError(ids.includes(size.boxId) ? t.boxesOut : t.shortNow(ids.map(nameOf).join("», «")));
       inv.reload();
@@ -466,6 +478,7 @@ function useBuilder() {
     }
     const url = buildWhatsAppUrl(buildOrderMessage(draft, pricing, lang, res.order_no));
     setOrder({ no: res.order_no, url });
+    goal("order_placed", { order_price: pricing.total, currency: "KZT", items: count, size: size.id });
     if (win) {
       win.opener = null;
       win.location.href = url;
